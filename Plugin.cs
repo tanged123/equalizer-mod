@@ -8,13 +8,14 @@ using System.Linq;
 
 namespace EqualizerMod
 {
-    [BepInPlugin("com.equalizer.unified", "Equalizer Mod", "2.3.0")]
+    [BepInPlugin("com.equalizer.unified", "Equalizer Mod", "2.4.0")]
     public class EqualizerPlugin : BaseUnityPlugin
     {
         public static EqualizerPlugin Instance;
         public static BepInEx.Configuration.ConfigEntry<bool> EqualizeEnabled;
         public static BepInEx.Configuration.ConfigEntry<bool> AntiCheatEnabled;
         public static BepInEx.Configuration.ConfigEntry<bool> VerboseLogging;
+        public static BepInEx.Configuration.ConfigEntry<string> ExtraVanillaKeys;
         
         // Ground specific
         public static BepInEx.Configuration.ConfigEntry<float> SpawnDelay;
@@ -37,13 +38,15 @@ namespace EqualizerMod
             EqualizeEnabled = Config.Bind("General", "Equalize Enabled", true, "Global toggle for the equalization logic.");
             AntiCheatEnabled = Config.Bind("General", "Anti-Cheat Enabled", true, "Prevents infinite modded aircraft printing from reservation refunds.");
             VerboseLogging = Config.Bind("General", "Verbose Logging", false, "Enable verbose logging for deliveries and spawns.");
+            ExtraVanillaKeys = Config.Bind("General", "Extra Vanilla Keys", "",
+                "Comma-separated unit keys to treat as vanilla, for aircraft or vehicles a future game update adds before this mod knows them (e.g. newjet1, truck3-x). Aircraft use the jsonKey, vehicles the prefab name, both case-insensitive.");
             
             SpawnDelay = Config.Bind("Ground", "Spawn Delay", 1.5f, "Delay between staggered modded ground vehicle physical spawns (in seconds).");
             EnableSideSpawn = Config.Bind("Ground", "Enable Side Spawn", true, "If enabled, modded linked units will spawn to the side of the depot instead of the front door.");
 
             var harmony = new Harmony("com.equalizer.unified");
             harmony.PatchAll();
-            Logger.LogInfo("Equalizer Mod v2.3.0 loaded!");
+            Logger.LogInfo("Equalizer Mod v2.4.0 loaded!");
         }
 
         public bool IsAircraftAllowed(AircraftDefinition ac, FactionHQ hq)
@@ -148,6 +151,65 @@ namespace EqualizerMod
         }
     }
 
+    /// <summary>
+    /// Marks the vanilla production paths (factory output and convoy deliveries) so the
+    /// AddSupplyUnit postfix can tell real production from airframes being handed back.
+    /// Nuclear Option 0.35 renamed Factory.ProduceUnit to the private Factory.Produce,
+    /// which runs every slow update and only adds supply once its timer fills.
+    /// </summary>
+    public static class ProductionContext
+    {
+        [ThreadStatic] private static int _depth;
+        [ThreadStatic] private static Factory _factory;
+
+        public static bool Active => _depth > 0;
+
+        /// <summary>The factory currently producing, or null for a convoy delivery.</summary>
+        public static Factory CurrentFactory => _factory;
+
+        public static Factory Enter(Factory factory)
+        {
+            Factory previous = _factory;
+            _depth++;
+            _factory = factory;
+            return previous;
+        }
+
+        public static void Exit(Factory previous)
+        {
+            _depth--;
+            _factory = previous;
+        }
+    }
+
+    [HarmonyPatch(typeof(Factory), "Produce")]
+    public static class Factory_Produce_Patch
+    {
+        public static void Prefix(Factory __instance, out Factory __state)
+        {
+            __state = ProductionContext.Enter(__instance);
+        }
+
+        public static void Finalizer(Factory __state)
+        {
+            ProductionContext.Exit(__state);
+        }
+    }
+
+    [HarmonyPatch(typeof(FactionHQ), "AddConvoy")]
+    public static class FactionHQ_AddConvoy_Patch
+    {
+        public static void Prefix(out Factory __state)
+        {
+            __state = ProductionContext.Enter(null);
+        }
+
+        public static void Finalizer(Factory __state)
+        {
+            ProductionContext.Exit(__state);
+        }
+    }
+
     [HarmonyPatch(typeof(FactionHQ), "AddSupplyUnit")]
     public static class FactionHQ_AddSupplyUnit_Patch
     {
@@ -156,51 +218,34 @@ namespace EqualizerMod
         public static void Postfix(FactionHQ __instance, UnitDefinition unitDefinition, int amount)
         {
             if (_isEqualizing || amount <= 0) return;
-            if (!(unitDefinition is AircraftDefinition aircraftDefinition)) return;
-
-            if (EqualizerPlugin.AntiCheatEnabled.Value)
-            {
-                var stackTrace = new System.Diagnostics.StackTrace();
-                bool isRefund = false;
-                for (int i = 0; i < stackTrace.FrameCount; i++)
-                {
-                    string methodName = stackTrace.GetFrame(i).GetMethod().Name.ToLower();
-                    if (methodName.Contains("cancel") || methodName.Contains("refund") || 
-                        methodName.Contains("return") || methodName.Contains("store") || 
-                        methodName.Contains("despawn") || methodName.Contains("recycle"))
-                    {
-                        isRefund = true;
-                        break;
-                    }
-                }
-                
-                if (isRefund)
-                {
-                    if (EqualizerPlugin.VerboseLogging.Value)
-                        Debug.Log($"[EqualizerMod] Anti-Cheat blocked aircraft printing from refund for: {aircraftDefinition.unitName}");
-                    return;
-                }
-            }
+            if (EqualizerPlugin.EqualizeEnabled != null && !EqualizerPlugin.EqualizeEnabled.Value) return;
 
             _isEqualizing = true;
             try
             {
-                EqualizerLogic.EqualizeAircraftProduction(__instance, aircraftDefinition, amount);
+                if (unitDefinition is AircraftDefinition aircraftDefinition)
+                {
+                    // Anti-cheat: only factory output and convoys count as production. Anything
+                    // else adding a positive amount is an airframe coming back (an AI aircraft
+                    // returning to inventory, or a player handing one back), which would
+                    // otherwise print modded airframes for free.
+                    if (EqualizerPlugin.AntiCheatEnabled.Value && !ProductionContext.Active)
+                    {
+                        if (EqualizerPlugin.VerboseLogging.Value)
+                            Debug.Log($"[EqualizerMod] Anti-Cheat ignored non-production supply of {aircraftDefinition.unitName}");
+                        return;
+                    }
+                    EqualizerLogic.EqualizeAircraftProduction(__instance, aircraftDefinition, amount);
+                }
+                else if (unitDefinition is VehicleDefinition && ProductionContext.CurrentFactory != null)
+                {
+                    EqualizerLogic.HandleGroundProduction(ProductionContext.CurrentFactory);
+                }
             }
             finally
             {
                 _isEqualizing = false;
             }
-        }
-    }
-
-    [HarmonyPatch(typeof(Factory), "ProduceUnit")]
-    public static class Factory_ProduceUnit_Patch
-    {
-        public static void Postfix(Factory __instance)
-        {
-            if (EqualizerPlugin.EqualizeEnabled != null && !EqualizerPlugin.EqualizeEnabled.Value) return;
-            EqualizerLogic.HandleGroundProduction(__instance);
         }
     }
 
@@ -221,7 +266,7 @@ namespace EqualizerMod
 
             string vanillaDispName = EqualizerLogic.GetVehicleDisplayName(vehicleDefinition);
 
-            FactionHQ hq = __instance.NetworkHQ;
+            FactionHQ hq = __instance.HQ ?? (__instance.attachedUnit != null ? __instance.attachedUnit.NetworkHQ : null);
             if (hq == null) return;
 
             int delayIndex = 1;
@@ -263,9 +308,7 @@ namespace EqualizerMod
                 GlobalPosition spawnPos = GlobalPositionExtensions.ToGlobalPosition(spawnTransform.position) + worldOffset;
                 Quaternion randomRot = Quaternion.Euler(0, spawnTransform.eulerAngles.y, 0);
 
-                FactionHQ hq = null;
-                var unit = depot.GetComponent<Unit>();
-                if (unit != null) hq = unit.MapHQ ?? unit.NetworkHQ;
+                FactionHQ hq = depot.HQ ?? (depot.attachedUnit != null ? depot.attachedUnit.NetworkHQ : null);
 
                 Spawner.i.SpawnVehicle(modded.unitPrefab, spawnPos, randomRot, Vector3.zero, hq, $"ModdedUnit_{System.Guid.NewGuid().ToString().Substring(0,4)}", 0f, false, null);
                 yield break;
@@ -300,7 +343,9 @@ namespace EqualizerMod
         private static readonly HashSet<string> VanillaAircraftKeys = new HashSet<string>
         {
             "coin", "trainer", "utilityhelo1", "attackhelo1", "cas1", "fighter1", 
-            "smallfighter1", "quadvtol1", "multirole1", "ew1", "darkreach", "fastbomber1"
+            "smallfighter1", "quadvtol1", "multirole1", "ew1", "darkreach", "fastbomber1",
+            // Added to the game after 0.33
+            "vtoltrainer1", "ucav1", "cargojet1"
         };
         public static Dictionary<string, float> FractionalProductionCache = new Dictionary<string, float>();
 
@@ -318,20 +363,38 @@ namespace EqualizerMod
             "hlt-t", "truck2-t", "hlt-l", "lcv45", "ugv1_grenade", "6x6_1_apc", "6x6_1_ifv",
             "ugv1_sam", "hlt-fc", "afv8_apc", "samturret1", "spaag1", "mbt", "samtrailer1",
             "radarcontainer1", "lasertrailer1", "hlt-r", "truck2-lads", "truck2-r", "truck2-cram",
-            "truck2-tbm", "truck2-tbm-n"
+            "truck2-tbm", "truck2-tbm-n",
+            // Added to the game after 0.33
+            "hlt-e", "hlt-mart", "hlt-tbm", "hlt-tbm-n", "truck2-mlrs", "landingcraft1", "pilotdismounted"
         };
+
+        private static string _extraKeysSource;
+        private static HashSet<string> _extraKeys = new HashSet<string>();
+
+        private static bool IsExtraVanillaKey(string key)
+        {
+            string source = EqualizerPlugin.ExtraVanillaKeys != null ? EqualizerPlugin.ExtraVanillaKeys.Value : "";
+            if (source != _extraKeysSource)
+            {
+                _extraKeysSource = source;
+                _extraKeys = new HashSet<string>(
+                    (source ?? "").Split(',').Select(k => k.Trim().ToLower()).Where(k => k.Length > 0));
+            }
+            return _extraKeys.Contains(key);
+        }
 
         public static bool IsVanillaAircraft(AircraftDefinition ac)
         {
             if (ac == null) return false;
-            return VanillaAircraftKeys.Contains(ac.jsonKey.ToLower());
+            string key = ac.jsonKey.ToLower();
+            return VanillaAircraftKeys.Contains(key) || IsExtraVanillaKey(key);
         }
 
         public static bool IsVanillaGround(VehicleDefinition vd)
         {
             if (vd == null) return false;
             string prefabName = vd.unitPrefab != null ? vd.unitPrefab.name.ToLower() : vd.jsonKey.ToLower();
-            return VanillaVehicleKeys.Contains(prefabName);
+            return VanillaVehicleKeys.Contains(prefabName) || IsExtraVanillaKey(prefabName);
         }
 
         private static bool IsSegregatedAircraft(AircraftDefinition definition)
@@ -533,8 +596,7 @@ namespace EqualizerMod
             if (hq == null || aircraftDefinition == null || aircraftDefinition.aircraftParameters == null) return;
             if (TierInfoMap.Count == 0) ScanAircraft();
 
-            string key = aircraftDefinition.jsonKey.ToLower();
-            if (!VanillaAircraftKeys.Contains(key)) return;
+            if (!IsVanillaAircraft(aircraftDefinition)) return;
 
             int rank = aircraftDefinition.aircraftParameters.rankRequired;
             if (!TierInfoMap.ContainsKey(rank)) return;
