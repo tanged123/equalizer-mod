@@ -39,7 +39,8 @@ namespace EqualizerMod
             AntiCheatEnabled = Config.Bind("General", "Anti-Cheat Enabled", true, "Prevents infinite modded aircraft printing from reservation refunds.");
             VerboseLogging = Config.Bind("General", "Verbose Logging", false, "Enable verbose logging for deliveries and spawns.");
             ExtraVanillaKeys = Config.Bind("General", "Extra Vanilla Keys", "",
-                "Comma-separated unit keys to treat as vanilla, for aircraft or vehicles a future game update adds before this mod knows them (e.g. newjet1, truck3-x). Aircraft use the jsonKey, vehicles the prefab name, both case-insensitive.");
+                "Comma-separated unit keys to treat as vanilla, for aircraft or vehicles a future game update adds before this mod knows them (e.g. newjet1, truck3-x). Aircraft use the jsonKey, vehicles the prefab name, both case-insensitive. Read at game start.");
+            EqualizerLogic.LoadExtraVanillaKeys(ExtraVanillaKeys.Value);
             
             SpawnDelay = Config.Bind("Ground", "Spawn Delay", 1.5f, "Delay between staggered modded ground vehicle physical spawns (in seconds).");
             EnableSideSpawn = Config.Bind("Ground", "Enable Side Spawn", true, "If enabled, modded linked units will spawn to the side of the depot instead of the front door.");
@@ -368,18 +369,18 @@ namespace EqualizerMod
             "hlt-e", "hlt-mart", "hlt-tbm", "hlt-tbm-n", "truck2-mlrs", "landingcraft1", "pilotdismounted"
         };
 
-        private static string _extraKeysSource;
+        // Read once at startup: the scan lists are built from this classification, so changing
+        // it mid-session (e.g. from the in-game config manager) would leave them inconsistent.
         private static HashSet<string> _extraKeys = new HashSet<string>();
+
+        public static void LoadExtraVanillaKeys(string source)
+        {
+            _extraKeys = new HashSet<string>(
+                (source ?? "").Split(',').Select(k => k.Trim().ToLower()).Where(k => k.Length > 0));
+        }
 
         private static bool IsExtraVanillaKey(string key)
         {
-            string source = EqualizerPlugin.ExtraVanillaKeys != null ? EqualizerPlugin.ExtraVanillaKeys.Value : "";
-            if (source != _extraKeysSource)
-            {
-                _extraKeysSource = source;
-                _extraKeys = new HashSet<string>(
-                    (source ?? "").Split(',').Select(k => k.Trim().ToLower()).Where(k => k.Length > 0));
-            }
             return _extraKeys.Contains(key);
         }
 

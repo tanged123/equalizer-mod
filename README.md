@@ -16,7 +16,7 @@ Version 2.4.0 updates the mod for Nuclear Option 0.35 (Unity 6):
 The project compiles against the game's own assemblies. It defaults to the standard Steam install path; override it if yours differs:
 
 ```
-dotnet build -c Release "-p:GameDir=D:\Games\Nuclear Option\"
+dotnet build -c Release "-p:GameDir=D:/Games/Nuclear Option"
 ```
 
 Copy `bin/Release/netstandard2.1/EqualizerMod.dll` into `BepInEx/plugins/`.

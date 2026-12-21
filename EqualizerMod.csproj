@@ -8,8 +8,10 @@
     <Version>2.4.0</Version>
     <!-- Nuclear Option install folder. Override with -p:GameDir=... when building elsewhere. -->
     <GameDir Condition="'$(GameDir)' == ''">C:\Program Files (x86)\Steam\steamapps\common\Nuclear Option\</GameDir>
-    <ManagedDir>$(GameDir)NuclearOption_Data\Managed\</ManagedDir>
-    <BepInExCoreDir>$(GameDir)BepInEx\core\</BepInExCoreDir>
+    <!-- A command-line GameDir can't be reassigned, so normalise it into a separate property. -->
+    <GameRoot>$([MSBuild]::EnsureTrailingSlash('$(GameDir)'))</GameRoot>
+    <ManagedDir>$(GameRoot)NuclearOption_Data\Managed\</ManagedDir>
+    <BepInExCoreDir>$(GameRoot)BepInEx\core\</BepInExCoreDir>
   </PropertyGroup>
 
   <!-- Compile against the game's own assemblies so the mod always matches the installed
