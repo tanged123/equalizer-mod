@@ -1,3 +1,22 @@
 # equalizer-mod
 Equalize modded aircraft with vanilla in the inventory
 <img width="1237" height="667" alt="Photoroom-20260512_183024371" src="https://github.com/user-attachments/assets/cb578635-ebed-4f4f-8e31-8d1a989d20e6" />
+
+## Nuclear Option 0.35 update (fork)
+
+Version 2.4.0 updates the mod for Nuclear Option 0.35 (Unity 6):
+
+- **Factory production hook.** 0.35 removed `Factory.ProduceUnit`, so Harmony's `PatchAll` threw on load and none of the mod's patches applied. Ground production now hooks the new private `Factory.Produce` and reacts only when it actually adds a unit.
+- **Vehicle depot faction.** `VehicleDepot.NetworkHQ` is gone; the depot's `HQ` property (falling back to its attached unit's HQ) is used instead.
+- **Anti-cheat.** Instead of scanning the stack trace for words like "return" or "refund", aircraft equalization now counts only real production: factory output and convoy deliveries. Airframes handed back by AI aircraft or players no longer print modded airframes. Turning off "Anti-Cheat Enabled" restores the old behaviour of counting every positive supply change.
+- **New vanilla units.** Aircraft `vtoltrainer1`, `ucav1`, `cargojet1` and vehicles `hlt-e`, `hlt-mart`, `hlt-tbm`, `hlt-tbm-n`, `truck2-mlrs`, `landingcraft1`, `pilotdismounted` are recognised as vanilla, so they are no longer treated as modded. A new `Extra Vanilla Keys` setting lets you add keys from future updates without a rebuild.
+
+### Building
+
+The project compiles against the game's own assemblies. It defaults to the standard Steam install path; override it if yours differs:
+
+```
+dotnet build -c Release "-p:GameDir=D:/Games/Nuclear Option"
+```
+
+Copy `bin/Release/netstandard2.1/EqualizerMod.dll` into `BepInEx/plugins/`.

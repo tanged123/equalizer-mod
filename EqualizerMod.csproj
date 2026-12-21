@@ -1,27 +1,28 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFramework>netstandard2.0</TargetFramework>
+    <TargetFramework>netstandard2.1</TargetFramework>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <LangVersion>7.3</LangVersion>
     <AssemblyName>EqualizerMod</AssemblyName>
+    <Version>2.4.0</Version>
+    <!-- Nuclear Option install folder. Override with -p:GameDir=... when building elsewhere. -->
+    <GameDir Condition="'$(GameDir)' == ''">C:\Program Files (x86)\Steam\steamapps\common\Nuclear Option\</GameDir>
+    <!-- A command-line GameDir can't be reassigned, so normalise it into a separate property. -->
+    <GameRoot>$([MSBuild]::EnsureTrailingSlash('$(GameDir)'))</GameRoot>
+    <ManagedDir>$(GameRoot)NuclearOption_Data\Managed\</ManagedDir>
+    <BepInExCoreDir>$(GameRoot)BepInEx\core\</BepInExCoreDir>
   </PropertyGroup>
 
+  <!-- Compile against the game's own assemblies so the mod always matches the installed
+       build (0.35 moved to Unity 6, which the old UnityEngine.Modules 2021 package no longer matches). -->
   <ItemGroup>
-    <PackageReference Include="BepInEx.Core" Version="5.4.21" />
-    <PackageReference Include="HarmonyX" Version="2.10.1" />
-    <PackageReference Include="UnityEngine.Modules" Version="2021.3.17" IncludeAssets="compile" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <Reference Include="Assembly-CSharp">
-      <HintPath>..\..\COMPILER_HERE\game\Assembly-CSharp.dll</HintPath>
-      <Private>False</Private>
-    </Reference>
-    <Reference Include="Mirage">
-      <HintPath>..\..\COMPILER_HERE\game\Mirage.dll</HintPath>
-      <Private>False</Private>
-    </Reference>
+    <Reference Include="Assembly-CSharp"><HintPath>$(ManagedDir)Assembly-CSharp.dll</HintPath><Private>False</Private></Reference>
+    <Reference Include="Mirage"><HintPath>$(ManagedDir)Mirage.dll</HintPath><Private>False</Private></Reference>
+    <Reference Include="UnityEngine"><HintPath>$(ManagedDir)UnityEngine.dll</HintPath><Private>False</Private></Reference>
+    <Reference Include="UnityEngine.CoreModule"><HintPath>$(ManagedDir)UnityEngine.CoreModule.dll</HintPath><Private>False</Private></Reference>
+    <Reference Include="BepInEx"><HintPath>$(BepInExCoreDir)BepInEx.dll</HintPath><Private>False</Private></Reference>
+    <Reference Include="0Harmony"><HintPath>$(BepInExCoreDir)0Harmony.dll</HintPath><Private>False</Private></Reference>
   </ItemGroup>
 
 </Project>
