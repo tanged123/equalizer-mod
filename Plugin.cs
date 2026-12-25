@@ -8,7 +8,7 @@ using System.Linq;
 
 namespace EqualizerMod
 {
-    [BepInPlugin("com.equalizer.unified", "Equalizer Mod", "2.5.3")]
+    [BepInPlugin("com.equalizer.unified", "Equalizer Mod", "2.5.4")]
     public class EqualizerPlugin : BaseUnityPlugin
     {
         public static EqualizerPlugin Instance;
@@ -53,7 +53,7 @@ namespace EqualizerMod
 
             var harmony = new Harmony("com.equalizer.unified");
             harmony.PatchAll();
-            Logger.LogInfo("Equalizer Mod v2.5.3 loaded!");
+            Logger.LogInfo("Equalizer Mod v2.5.4 loaded!");
         }
 
         public bool IsAircraftAllowed(AircraftDefinition ac, FactionHQ hq)

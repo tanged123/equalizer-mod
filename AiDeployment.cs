@@ -68,6 +68,8 @@ namespace EqualizerMod
             public int StockBefore;
             public int StockOffered;
             public System.Diagnostics.Stopwatch Timer;
+            /// <summary>Milliseconds spent choosing the aircraft, arming it and having the game spawn it.</summary>
+            public double ChooseTime, ArmTime, SpawnTime;
         }
 
         /// <summary>The attempt the game is working on right now, or null.</summary>
@@ -119,6 +121,7 @@ namespace EqualizerMod
         public static void RememberMissionStock(FactionHQ hq)
         {
             foreach (FactionHQ old in States.Keys.Where(k => k == null).ToList()) States.Remove(old);
+            HangarCheckCost.Install();
             PreparedHangars.RemoveWhere(h => h == null);
             FactionState state = States[hq] = new FactionState();
             foreach (AircraftDefinition ac in Encyclopedia.i.aircraft)
@@ -215,6 +218,8 @@ namespace EqualizerMod
             float limit = AircraftLimit(hq, players);
             if (Flying(hq) < limit) Choose(attempt, hq.reserveAirframes + players * hq.extraReservesPerPlayer, limit);
 
+            attempt.ChooseTime = attempt.Timer.Elapsed.TotalMilliseconds;
+
             // From here the patches below offer the game this one aircraft and no other. With
             // nothing chosen the game finds nothing to launch and tries again in a few seconds.
             Current = attempt;
@@ -305,7 +310,8 @@ namespace EqualizerMod
             while (state.Recent.Count > 4) state.Recent.Dequeue();
             if (LogLaunches.Value)
                 EqualizerPlugin.Log.LogInfo($"AI launch, {hq.faction?.factionName}: {attempt.Pick.unitName}"
-                    + (attempt.Pick == attempt.Slot ? "" : $" in place of {attempt.Slot.unitName}") + $", loadout \"{attempt.Loadout}\", took {attempt.Timer.ElapsedMilliseconds} ms");
+                    + (attempt.Pick == attempt.Slot ? "" : $" in place of {attempt.Slot.unitName}") + $", loadout \"{attempt.Loadout}\", took {attempt.Timer.ElapsedMilliseconds} ms"
+                    + $" (choosing {attempt.ChooseTime:0.0}, arming {attempt.ArmTime:0.0}, spawning {attempt.SpawnTime:0.0})");
         }
 
         /// <summary>Puts the stocked airframe back when the modded aircraft flying in its place lands.</summary>
@@ -370,8 +376,28 @@ namespace EqualizerMod
         {
             AiDeployment.Attempt attempt = AiDeployment.Current;
             if (attempt == null || definition != attempt.Pick) return;
+            double start = attempt.Timer.Elapsed.TotalMilliseconds;
             __result = AiWeapons.Choose(__result, definition, hq, attempt.Airbase);
+            attempt.ArmTime += attempt.Timer.Elapsed.TotalMilliseconds - start;
             attempt.Loadout = __result?.Name ?? "";
+        }
+    }
+
+    /// <summary>Times the game's own spawning, other mods' work on it included, for the launch log.</summary>
+    [HarmonyPatch(typeof(Spawner), nameof(Spawner.SpawnAircraft))]
+    public static class Spawner_SpawnAircraft_Patch
+    {
+        [HarmonyPriority(Priority.First)]
+        public static void Prefix(out double __state)
+        {
+            __state = AiDeployment.Current?.Timer.Elapsed.TotalMilliseconds ?? 0;
+        }
+
+        [HarmonyPriority(Priority.Last)]
+        public static void Postfix(double __state)
+        {
+            AiDeployment.Attempt attempt = AiDeployment.Current;
+            if (attempt != null) attempt.SpawnTime += attempt.Timer.Elapsed.TotalMilliseconds - __state;
         }
     }
 
