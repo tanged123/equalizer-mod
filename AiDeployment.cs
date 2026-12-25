@@ -36,6 +36,9 @@ namespace EqualizerMod
         private static readonly AccessTools.FieldRef<FactionHQ, List<(Airbase airbase, float priority)>> SortedAirbases =
             AccessTools.FieldRefAccess<FactionHQ, List<(Airbase airbase, float priority)>>("airbasesSorted");
 
+        private static readonly AccessTools.FieldRef<Hangar, AircraftDefinition[]> HangarAircraft =
+            AccessTools.FieldRefAccess<Hangar, AircraftDefinition[]>("availableAircraft");
+
         private class FactionState
         {
             /// <summary>Modded types the mission itself stocks or builds, as opposed to ones Equalizer added.</summary>
@@ -51,6 +54,8 @@ namespace EqualizerMod
         private static readonly Dictionary<FactionHQ, FactionState> States = new Dictionary<FactionHQ, FactionState>();
 
         private static readonly Dictionary<AircraftDefinition, AiJob> JobCache = new Dictionary<AircraftDefinition, AiJob>();
+        private static readonly Dictionary<AircraftDefinition, bool> FlyableCache = new Dictionary<AircraftDefinition, bool>();
+        private static readonly HashSet<Hangar> PreparedHangars = new HashSet<Hangar>();
 
         /// <summary>One attempt by one faction to launch an aircraft.</summary>
         public class Attempt
@@ -62,6 +67,7 @@ namespace EqualizerMod
             public string Loadout;
             public int StockBefore;
             public int StockOffered;
+            public System.Diagnostics.Stopwatch Timer;
         }
 
         /// <summary>The attempt the game is working on right now, or null.</summary>
@@ -113,6 +119,7 @@ namespace EqualizerMod
         public static void RememberMissionStock(FactionHQ hq)
         {
             foreach (FactionHQ old in States.Keys.Where(k => k == null).ToList()) States.Remove(old);
+            PreparedHangars.RemoveWhere(h => h == null);
             FactionState state = States[hq] = new FactionState();
             foreach (AircraftDefinition ac in Encyclopedia.i.aircraft)
                 if (ac != null && !EqualizerLogic.IsVanillaAircraft(ac) && hq.GetUnitSupply(ac) > 0) state.MissionStock.Add(ac);
@@ -139,17 +146,50 @@ namespace EqualizerMod
 
         private static bool CanAiFly(AircraftDefinition ac)
         {
-            return ac.aircraftParameters != null && ac.unitPrefab != null
+            if (FlyableCache.TryGetValue(ac, out bool flyable)) return flyable;
+            return FlyableCache[ac] = ac.aircraftParameters != null && ac.unitPrefab != null
                 && !EqualizerLogic.IsSegregatedAircraft(ac)
                 && ac.unitPrefab.GetComponent<Aircraft>()?.weaponManager != null
                 && ac.unitPrefab.GetComponentInChildren<Autopilot>(true) != null;
         }
 
-        private static bool CanLaunch(FactionHQ hq, AircraftDefinition ac)
+        // Aircraft mods hook Hangar.CanSpawnAircraft and Hangar.GetAvailableAircraft to add
+        // themselves, and some do slow work on every call. Asking them about every aircraft at
+        // every hangar froze the game for over ten seconds per launch, so the lists are read directly.
+
+        /// <summary>Whether a free hangar here lists the aircraft, without calling the methods other mods hook.</summary>
+        public static bool HasRoomFor(Airbase airbase, AircraftDefinition ac)
+        {
+            return FreeHangars(airbase).Any(h => Array.IndexOf(HangarAircraft(h), ac) >= 0);
+        }
+
+        private static IEnumerable<Hangar> FreeHangars(Airbase airbase)
+        {
+            if (airbase == null || airbase.disabled) return Enumerable.Empty<Hangar>();
+            return airbase.hangars.Where(h => h != null && HangarAircraft(h) != null && h.Available);
+        }
+
+        private static HashSet<AircraftDefinition> LaunchableTypes(FactionHQ hq)
+        {
+            PrepareHangars(hq, 2);
+            var types = new HashSet<AircraftDefinition>();
+            foreach (var entry in SortedAirbases(hq))
+                foreach (Hangar hangar in FreeHangars(entry.airbase)) types.UnionWith(HangarAircraft(hangar));
+            return types;
+        }
+
+        /// <summary>Lets the mods that add their aircraft on the first call do so, a few hangars at a time.</summary>
+        private static void PrepareHangars(FactionHQ hq, int count)
         {
             foreach (var entry in SortedAirbases(hq))
-                if (entry.airbase != null && entry.airbase.CanSpawnAircraft(ac)) return true;
-            return false;
+            {
+                foreach (Hangar hangar in FreeHangars(entry.airbase).ToList())
+                {
+                    if (!PreparedHangars.Add(hangar)) continue;
+                    hangar.GetAvailableAircraft();
+                    if (--count <= 0) return;
+                }
+            }
         }
 
         /// <summary>How many AI aircraft the faction may have in the air; the same sum as the game's.</summary>
@@ -170,7 +210,7 @@ namespace EqualizerMod
             Current = null;
             if (!Active) return null;
 
-            var attempt = new Attempt { HQ = hq };
+            var attempt = new Attempt { HQ = hq, Timer = System.Diagnostics.Stopwatch.StartNew() };
             int players = hq.GetPlayers(sortByScore: false).Count;
             float limit = AircraftLimit(hq, players);
             if (Flying(hq) < limit) Choose(attempt, hq.reserveAirframes + players * hq.extraReservesPerPlayer, limit);
@@ -185,15 +225,16 @@ namespace EqualizerMod
         {
             FactionHQ hq = attempt.HQ;
             FactionState state = StateOf(hq);
+            HashSet<AircraftDefinition> launchable = LaunchableTypes(hq);
             List<AircraftDefinition> slots = Encyclopedia.i.aircraft.Where(ac => ac != null
                 && hq.GetUnitSupply(ac) > reserve
                 && (EqualizerLogic.IsVanillaAircraft(ac) || state.MissionStock.Contains(ac))
                 && UseOf(ac) != AiUse.AceOnly
-                && CanLaunch(hq, ac)).ToList();
+                && launchable.Contains(ac)).ToList();
             if (slots.Count == 0) return;
 
             attempt.Slot = slots[Random.Range(0, slots.Count)];
-            attempt.Pick = StandInFor(attempt.Slot, hq, state, limit) ?? attempt.Slot;
+            attempt.Pick = StandInFor(attempt.Slot, hq, state, limit, launchable) ?? attempt.Slot;
 
             // The game only launches types it has in stock: lend it one until the attempt ends.
             attempt.StockBefore = hq.GetUnitSupply(attempt.Pick);
@@ -202,7 +243,8 @@ namespace EqualizerMod
                 hq.ModifyUnitSupply(attempt.Pick, attempt.StockOffered - attempt.StockBefore);
         }
 
-        private static AircraftDefinition StandInFor(AircraftDefinition slot, FactionHQ hq, FactionState state, float limit)
+        private static AircraftDefinition StandInFor(AircraftDefinition slot, FactionHQ hq, FactionState state,
+            float limit, HashSet<AircraftDefinition> launchable)
         {
             AiJob jobs = JobsOf(slot);
             List<Aircraft> flying = ActiveAircraft(hq);
@@ -221,7 +263,7 @@ namespace EqualizerMod
                 && EqualizerPlugin.Instance.IsAircraftAllowed(ac, hq)
                 && !(hq.restrictedAircraft != null && hq.restrictedAircraft.Contains(ac.jsonKey))
                 && CanAiFly(ac)
-                && CanLaunch(hq, ac)).ToList();
+                && launchable.Contains(ac)).ToList();
             if (Random.value >= AiMix.SwapChance(ModdedShare.Value, pool.Count)) return null;
 
             List<float> weights = pool.Select(ac => AiMix.Weight(UseOf(ac), RareWeight.Value,
@@ -263,7 +305,7 @@ namespace EqualizerMod
             while (state.Recent.Count > 4) state.Recent.Dequeue();
             if (LogLaunches.Value)
                 EqualizerPlugin.Log.LogInfo($"AI launch, {hq.faction?.factionName}: {attempt.Pick.unitName}"
-                    + (attempt.Pick == attempt.Slot ? "" : $" in place of {attempt.Slot.unitName}") + $", loadout \"{attempt.Loadout}\"");
+                    + (attempt.Pick == attempt.Slot ? "" : $" in place of {attempt.Slot.unitName}") + $", loadout \"{attempt.Loadout}\", took {attempt.Timer.ElapsedMilliseconds} ms");
         }
 
         /// <summary>Puts the stocked airframe back when the modded aircraft flying in its place lands.</summary>
@@ -302,13 +344,21 @@ namespace EqualizerMod
     [HarmonyPatch(typeof(Airbase), nameof(Airbase.CanSpawnAircraft))]
     public static class Airbase_CanSpawnAircraft_Patch
     {
-        [HarmonyPriority(Priority.Last)]
-        public static void Postfix(Airbase __instance, AircraftDefinition definition, ref bool __result)
+        /// <summary>During an attempt, answers for every aircraft but the chosen one without asking the hangars.</summary>
+        [HarmonyPriority(Priority.First)]
+        public static bool Prefix(Airbase __instance, AircraftDefinition definition, ref bool __result)
         {
             AiDeployment.Attempt attempt = AiDeployment.Current;
-            if (attempt == null || !__result) return;
-            if (definition == attempt.Pick) attempt.Airbase = __instance;
-            else __result = false;
+            if (attempt == null) return true;
+            if (definition == attempt.Pick && AiDeployment.HasRoomFor(__instance, definition)) return true;
+            __result = false;
+            return false;
+        }
+
+        [HarmonyPriority(Priority.Last)]
+        public static void Postfix(Airbase __instance, bool __result)
+        {
+            if (__result && AiDeployment.Current != null) AiDeployment.Current.Airbase = __instance;
         }
     }
 
