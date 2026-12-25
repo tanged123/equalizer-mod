@@ -22,7 +22,8 @@ namespace EqualizerMod
         public static ConfigEntry<bool> Enabled;
         public static ConfigEntry<float> ModdedShare;
         public static ConfigEntry<float> RareWeight;
-        public static ConfigEntry<int> MaxRare;
+        public static ConfigEntry<int> RareSquadron;
+        public static ConfigEntry<float> MaxRareShare;
         public static ConfigEntry<bool> BlockMega;
         public static ConfigEntry<string> MegaNames;
         public static ConfigEntry<float> MegaCost;
@@ -43,6 +44,8 @@ namespace EqualizerMod
             public readonly Dictionary<AircraftDefinition, Queue<AircraftDefinition>> StandIns =
                 new Dictionary<AircraftDefinition, Queue<AircraftDefinition>>();
             public readonly Queue<AircraftDefinition> Recent = new Queue<AircraftDefinition>();
+            /// <summary>Rare types with a squadron on its way, and how many of it have been launched.</summary>
+            public readonly Dictionary<AircraftDefinition, int> Forming = new Dictionary<AircraftDefinition, int>();
         }
 
         private static readonly Dictionary<FactionHQ, FactionState> States = new Dictionary<FactionHQ, FactionState>();
@@ -73,8 +76,12 @@ namespace EqualizerMod
                 new AcceptableValueRange<float>(0f, 1f)));
             RareWeight = config.Bind(Section, "Rare Weight", 0.25f, new ConfigDescription(
                 "How often a Rare aircraft is chosen compared with a Common one.", new AcceptableValueRange<float>(0f, 1f)));
-            MaxRare = config.Bind(Section, "Max Rare Flying", 1, new ConfigDescription(
-                "How many Rare aircraft one faction's AI may have in the air at once.", new AcceptableValueRange<int>(0, 20)));
+            RareSquadron = config.Bind(Section, "Rare Squadron Size", 4, new ConfigDescription(
+                "Rare aircraft come as a squadron of this many of one type, launched over time. Also the most of one Rare type a faction's AI has in the air at once.",
+                new AcceptableValueRange<int>(1, 20)));
+            MaxRareShare = config.Bind(Section, "Max Rare Share", 0.25f, new ConfigDescription(
+                "Largest part of a faction's AI aircraft limit that may be Rare aircraft of any type. One squadron is always allowed.",
+                new AcceptableValueRange<float>(0f, 1f)));
             BlockMega = config.Bind(Section, "Block Mega Weapons", true,
                 "Keep oversized modded weapons off ordinary AI aircraft. The game's own weapons still follow the mission's rules.");
             MegaNames = config.Bind(Section, "Mega Weapon Names",
@@ -145,13 +152,17 @@ namespace EqualizerMod
             return false;
         }
 
-        /// <summary>Same sum as the game's, with FQ-102 Hydras counted as a quarter like their own mod does.</summary>
-        private static bool AtAircraftLimit(FactionHQ hq, int players)
+        /// <summary>How many AI aircraft the faction may have in the air; the same sum as the game's.</summary>
+        private static float AircraftLimit(FactionHQ hq, int players)
         {
             int enemies = FactionRegistry.GetAllHQs().Where(o => o != hq).Sum(o => o.GetPlayers(sortByScore: false).Count);
-            float limit = hq.AIAircraftLimit + enemies * hq.addAIPerEnemyPlayer - players * hq.reduceAIPerFriendlyPlayer;
-            float flying = ActiveAircraft(hq).Sum(a => a != null && a.definition != null && a.definition.jsonKey == "P_MiniDrone1" ? 0.25f : 1f);
-            return flying >= limit;
+            return hq.AIAircraftLimit + enemies * hq.addAIPerEnemyPlayer - players * hq.reduceAIPerFriendlyPlayer;
+        }
+
+        /// <summary>AI aircraft in the air, with FQ-102 Hydras counted as a quarter like their own mod does.</summary>
+        private static float Flying(FactionHQ hq)
+        {
+            return ActiveAircraft(hq).Sum(a => a != null && a.definition != null && a.definition.jsonKey == "P_MiniDrone1" ? 0.25f : 1f);
         }
 
         public static Attempt Begin(FactionHQ hq)
@@ -161,7 +172,8 @@ namespace EqualizerMod
 
             var attempt = new Attempt { HQ = hq };
             int players = hq.GetPlayers(sortByScore: false).Count;
-            if (!AtAircraftLimit(hq, players)) Choose(attempt, hq.reserveAirframes + players * hq.extraReservesPerPlayer);
+            float limit = AircraftLimit(hq, players);
+            if (Flying(hq) < limit) Choose(attempt, hq.reserveAirframes + players * hq.extraReservesPerPlayer, limit);
 
             // From here the patches below offer the game this one aircraft and no other. With
             // nothing chosen the game finds nothing to launch and tries again in a few seconds.
@@ -169,7 +181,7 @@ namespace EqualizerMod
             return attempt;
         }
 
-        private static void Choose(Attempt attempt, int reserve)
+        private static void Choose(Attempt attempt, int reserve, float limit)
         {
             FactionHQ hq = attempt.HQ;
             FactionState state = StateOf(hq);
@@ -181,7 +193,7 @@ namespace EqualizerMod
             if (slots.Count == 0) return;
 
             attempt.Slot = slots[Random.Range(0, slots.Count)];
-            attempt.Pick = StandInFor(attempt.Slot, hq, state) ?? attempt.Slot;
+            attempt.Pick = StandInFor(attempt.Slot, hq, state, limit) ?? attempt.Slot;
 
             // The game only launches types it has in stock: lend it one until the attempt ends.
             attempt.StockBefore = hq.GetUnitSupply(attempt.Pick);
@@ -190,17 +202,22 @@ namespace EqualizerMod
                 hq.ModifyUnitSupply(attempt.Pick, attempt.StockOffered - attempt.StockBefore);
         }
 
-        private static AircraftDefinition StandInFor(AircraftDefinition slot, FactionHQ hq, FactionState state)
+        private static AircraftDefinition StandInFor(AircraftDefinition slot, FactionHQ hq, FactionState state, float limit)
         {
             AiJob jobs = JobsOf(slot);
             List<Aircraft> flying = ActiveAircraft(hq);
-            bool rareAllowed = flying.Count(a => a != null && a.definition != null && UseOf(a.definition) == AiUse.Rare) < MaxRare.Value;
+            int FlyingOf(AircraftDefinition ac) => flying.Count(a => a != null && a.definition == ac);
+            int rareFlying = flying.Count(a => a != null && a.definition != null && UseOf(a.definition) == AiUse.Rare);
+            int rareRoom = AiMix.RareLimit(limit, MaxRareShare.Value, RareSquadron.Value) - rareFlying;
+            // A new Rare type waits until its whole squadron fits, so they fly as a group and not as one of each.
+            bool RareFits(AircraftDefinition ac) => FlyingOf(ac) < RareSquadron.Value
+                && rareRoom >= (state.Forming.ContainsKey(ac) ? 1 : RareSquadron.Value);
 
             List<AircraftDefinition> pool = Encyclopedia.i.aircraft.Where(ac => ac != null && ac != slot
                 && !EqualizerLogic.IsVanillaAircraft(ac)
                 && (JobsOf(ac) & jobs) != 0
                 && UseOf(ac) != AiUse.AceOnly
-                && (rareAllowed || UseOf(ac) != AiUse.Rare)
+                && (UseOf(ac) != AiUse.Rare || RareFits(ac))
                 && EqualizerPlugin.Instance.IsAircraftAllowed(ac, hq)
                 && !(hq.restrictedAircraft != null && hq.restrictedAircraft.Contains(ac.jsonKey))
                 && CanAiFly(ac)
@@ -208,7 +225,7 @@ namespace EqualizerMod
             if (Random.value >= AiMix.SwapChance(ModdedShare.Value, pool.Count)) return null;
 
             List<float> weights = pool.Select(ac => AiMix.Weight(UseOf(ac), RareWeight.Value,
-                flying.Count(a => a != null && a.definition == ac), state.Recent.Contains(ac))).ToList();
+                FlyingOf(ac), state.Recent.Contains(ac), state.Forming.ContainsKey(ac))).ToList();
             int index = AiMix.Draw(weights, Random.value);
             return index < 0 ? null : pool[index];
         }
@@ -234,6 +251,13 @@ namespace EqualizerMod
                 }
             }
             if (!launched) return;
+
+            if (UseOf(attempt.Pick) == AiUse.Rare)
+            {
+                state.Forming.TryGetValue(attempt.Pick, out int sent);
+                if (sent + 1 < RareSquadron.Value) state.Forming[attempt.Pick] = sent + 1;
+                else state.Forming.Remove(attempt.Pick);
+            }
 
             state.Recent.Enqueue(attempt.Pick);
             while (state.Recent.Count > 4) state.Recent.Dequeue();

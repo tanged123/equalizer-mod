@@ -126,13 +126,23 @@ namespace EqualizerMod
             return Math.Min(moddedShare, alternatives / (alternatives + 1f));
         }
 
-        /// <summary>Weight of one candidate: rare ones less, and less again for each already flying or just launched.</summary>
-        public static float Weight(AiUse use, float rareWeight, int alreadyFlying, bool launchedRecently)
+        /// <summary>
+        /// Weight of one candidate: less for each already flying or just launched, and less for a
+        /// Rare one. Once a Rare squadron has started, its other aircraft follow like Common ones.
+        /// </summary>
+        public static float Weight(AiUse use, float rareWeight, int alreadyFlying, bool launchedRecently, bool squadronForming)
         {
             if (use == AiUse.AceOnly) return 0f;
+            if (use == AiUse.Rare && squadronForming) return rareWeight > 0f ? 1f : 0f;
             float weight = use == AiUse.Rare ? rareWeight : 1f;
             weight /= 1f + 2f * alreadyFlying;
             return launchedRecently ? weight * 0.25f : weight;
+        }
+
+        /// <summary>Most Rare aircraft a faction may have in the air: a share of its limit, but always room for one squadron.</summary>
+        public static int RareLimit(float aircraftLimit, float maxShare, int squadron)
+        {
+            return Math.Max(squadron, (int)(aircraftLimit * maxShare));
         }
 
         /// <summary>Index drawn in proportion to the weights, or -1 when none is above zero. roll is 0..1.</summary>
