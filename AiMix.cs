@@ -1,0 +1,155 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace EqualizerMod
+{
+    /// <summary>How freely the ordinary AI may fly a modded aircraft.</summary>
+    public enum AiUse
+    {
+        Common,
+        Rare,
+        /// <summary>Never launched by an ordinary faction. Players and ace mods are not affected.</summary>
+        AceOnly
+    }
+
+    /// <summary>
+    /// The jobs an aircraft can stand in for. A modded aircraft only ever takes the place of a
+    /// stocked aircraft that shares a job with it, so a mission keeps its own balance between
+    /// fighters, helicopters, bombers and so on.
+    /// </summary>
+    [Flags]
+    public enum AiJob
+    {
+        None = 0,
+        Prop = 1,
+        Light = 2,
+        Fighter = 4,
+        Attack = 8,
+        Bomber = 16,
+        AttackHelo = 32,
+        UtilityHelo = 64,
+        Transport = 128,
+        Support = 256,
+        Drone = 512
+    }
+
+    /// <summary>
+    /// Which aircraft the AI may fly and how one is chosen. Free of Unity types on purpose, so
+    /// the choice can be run and checked outside the game.
+    /// </summary>
+    public static class AiMix
+    {
+        private static readonly Dictionary<string, AiJob> VanillaJobs = new Dictionary<string, AiJob>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["COIN"] = AiJob.Prop,
+            ["trainer"] = AiJob.Light,
+            ["VTOLTrainer1"] = AiJob.Light,
+            ["Fighter1"] = AiJob.Fighter,
+            ["SmallFighter1"] = AiJob.Fighter,
+            ["Multirole1"] = AiJob.Fighter,
+            ["CAS1"] = AiJob.Attack,
+            ["Darkreach"] = AiJob.Bomber,
+            ["FastBomber1"] = AiJob.Bomber,
+            ["AttackHelo1"] = AiJob.AttackHelo,
+            ["UtilityHelo1"] = AiJob.UtilityHelo,
+            ["QuadVTOL1"] = AiJob.Transport,
+            ["CargoJet1"] = AiJob.Transport,
+            ["EW1"] = AiJob.Support,
+            ["UCAV1"] = AiJob.Drone
+        };
+
+        private struct Entry
+        {
+            public AiUse Use;
+            public AiJob Jobs;
+        }
+
+        private static readonly Dictionary<string, Entry> Known = new Dictionary<string, Entry>(StringComparer.OrdinalIgnoreCase);
+
+        static AiMix()
+        {
+            // Superplanes, flying lasers and joke content: left to aces and players.
+            Add(AiUse.AceOnly, AiJob.Fighter, "ASFX_ShindenII", "CFA44_Nosferatu", "X02S_StrikeWyvern", "XFA27_Scarface",
+                "XFA33B_Fenrir", "ADF01_FALKEN", "ADFX02_Morgan", "ADA01B_Adler", "ADF11F_Raven", "ADF11F_WeaponUAV", "UFO");
+            Add(AiUse.AceOnly, AiJob.Bomber, "baanish_praetor");
+            Add(AiUse.AceOnly, AiJob.Support, "YAL1");
+
+            Add(AiUse.Common, AiJob.Prop | AiJob.Light, "Aryx_PropAttacker1");
+            Add(AiUse.Common, AiJob.Light | AiJob.Fighter, "Aryx_LightFighter1", "JF17_Thunder");
+            Add(AiUse.Common, AiJob.Light | AiJob.Attack, "SuperBuccaneerS1A_Local");
+            Add(AiUse.Common, AiJob.Fighter, "Aryx_F16M_KingViper", "1509_palafighter1", "PALA_KR44_Revenant", "J20_NativeMinimum",
+                "F35A_Vector2080", "F15EX_MTD", "F16XL", "MiG31B", "RafaleM_AC8", "Su33_FlankerD", "Su57_Felon");
+            Add(AiUse.Common, AiJob.AttackHelo, "Aryx_LightHelicopter1", "OH58D_Kiowa");
+            Add(AiUse.Common, AiJob.AttackHelo | AiJob.UtilityHelo, "SAH24_WildVepr", "AH16N_LittleOwl");
+            Add(AiUse.Common, AiJob.Bomber, "B1B_Lancer", "PB22Trident", "P5_Mako");
+            Add(AiUse.Common, AiJob.Support, "EA36_AC8");
+
+            Add(AiUse.Rare, AiJob.Fighter, "Aryx_F22E_StrikeRaptor", "Aryx_Interceptor1", "NukeOps_Huntsmen", "P_Trisurface1", "Eroge_J36_Yulong");
+            Add(AiUse.Rare, AiJob.Attack | AiJob.Bomber, "A55BEvictor_Local");
+            Add(AiUse.Rare, AiJob.Bomber, "baanish_centurion");
+            Add(AiUse.Rare, AiJob.Transport, "Aryx_CargoPlane1", "C31F_Transport");
+            Add(AiUse.Rare, AiJob.Support, "E9_Blackout");
+            Add(AiUse.Rare, AiJob.Light | AiJob.Drone, "kestrel", "P_MiniDrone1");
+        }
+
+        private static void Add(AiUse use, AiJob jobs, params string[] keys)
+        {
+            foreach (string key in keys) Known[key] = new Entry { Use = use, Jobs = jobs };
+        }
+
+        /// <summary>The use suggested for an aircraft; one this mod has never heard of is judged by its price.</summary>
+        public static AiUse DefaultUse(string key, float value)
+        {
+            if (Known.TryGetValue(key, out Entry entry)) return entry.Use;
+            if (value >= 400f) return AiUse.AceOnly;
+            return value >= 150f ? AiUse.Rare : AiUse.Common;
+        }
+
+        public static AiJob JobsOf(string key, bool helicopter, float antiAir, float antiSurface, float value)
+        {
+            if (VanillaJobs.TryGetValue(key, out AiJob job)) return job;
+            if (Known.TryGetValue(key, out Entry entry)) return entry.Jobs;
+            if (helicopter) return AiJob.AttackHelo;
+            if (antiAir >= 0.7f) return AiJob.Fighter;
+            if (antiSurface >= 0.5f) return value >= 100f ? AiJob.Bomber : AiJob.Attack;
+            return AiJob.None;
+        }
+
+        /// <summary>
+        /// Chance that a stocked aircraft is swapped for a modded one. With few modded
+        /// alternatives the chance drops, so a single one does not crowd out the original.
+        /// </summary>
+        public static float SwapChance(float moddedShare, int alternatives)
+        {
+            if (alternatives <= 0) return 0f;
+            return Math.Min(moddedShare, alternatives / (alternatives + 1f));
+        }
+
+        /// <summary>Weight of one candidate: rare ones less, and less again for each already flying or just launched.</summary>
+        public static float Weight(AiUse use, float rareWeight, int alreadyFlying, bool launchedRecently)
+        {
+            if (use == AiUse.AceOnly) return 0f;
+            float weight = use == AiUse.Rare ? rareWeight : 1f;
+            weight /= 1f + 2f * alreadyFlying;
+            return launchedRecently ? weight * 0.25f : weight;
+        }
+
+        /// <summary>Index drawn in proportion to the weights, or -1 when none is above zero. roll is 0..1.</summary>
+        public static int Draw(IList<float> weights, float roll)
+        {
+            float total = weights.Where(w => w > 0f).Sum();
+            if (total <= 0f) return -1;
+            float target = roll * total;
+            int last = -1;
+            for (int i = 0; i < weights.Count; i++)
+            {
+                if (weights[i] <= 0f) continue;
+                last = i;
+                target -= weights[i];
+                if (target < 0f) return i;
+            }
+            return last;
+        }
+    }
+}

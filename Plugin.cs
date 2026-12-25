@@ -8,10 +8,11 @@ using System.Linq;
 
 namespace EqualizerMod
 {
-    [BepInPlugin("com.equalizer.unified", "Equalizer Mod", "2.4.0")]
+    [BepInPlugin("com.equalizer.unified", "Equalizer Mod", "2.5.0")]
     public class EqualizerPlugin : BaseUnityPlugin
     {
         public static EqualizerPlugin Instance;
+        public static BepInEx.Logging.ManualLogSource Log;
         public static BepInEx.Configuration.ConfigEntry<bool> EqualizeEnabled;
         public static BepInEx.Configuration.ConfigEntry<bool> AntiCheatEnabled;
         public static BepInEx.Configuration.ConfigEntry<bool> VerboseLogging;
@@ -26,6 +27,8 @@ namespace EqualizerMod
         public static Dictionary<string, BepInEx.Configuration.ConfigEntry<int>> AircraftRestrictions = new Dictionary<string, BepInEx.Configuration.ConfigEntry<int>>();
         public static Dictionary<string, BepInEx.Configuration.ConfigEntry<float>> AircraftMultipliers = new Dictionary<string, BepInEx.Configuration.ConfigEntry<float>>();
 
+        public static Dictionary<string, BepInEx.Configuration.ConfigEntry<AiUse>> AircraftAiUse = new Dictionary<string, BepInEx.Configuration.ConfigEntry<AiUse>>();
+
         // Ground configs
         public static Dictionary<string, BepInEx.Configuration.ConfigEntry<string>> GroundLinkedUnits = new Dictionary<string, BepInEx.Configuration.ConfigEntry<string>>();
         public static Dictionary<string, BepInEx.Configuration.ConfigEntry<int>> GroundRestrictions = new Dictionary<string, BepInEx.Configuration.ConfigEntry<int>>();
@@ -34,6 +37,7 @@ namespace EqualizerMod
         private void Awake()
         {
             Instance = this;
+            Log = Logger;
             
             EqualizeEnabled = Config.Bind("General", "Equalize Enabled", true, "Global toggle for the equalization logic.");
             AntiCheatEnabled = Config.Bind("General", "Anti-Cheat Enabled", true, "Prevents infinite modded aircraft printing from reservation refunds.");
@@ -45,9 +49,11 @@ namespace EqualizerMod
             SpawnDelay = Config.Bind("Ground", "Spawn Delay", 1.5f, "Delay between staggered modded ground vehicle physical spawns (in seconds).");
             EnableSideSpawn = Config.Bind("Ground", "Enable Side Spawn", true, "If enabled, modded linked units will spawn to the side of the depot instead of the front door.");
 
+            AiDeployment.BindConfig(Config);
+
             var harmony = new Harmony("com.equalizer.unified");
             harmony.PatchAll();
-            Logger.LogInfo("Equalizer Mod v2.4.0 loaded!");
+            Logger.LogInfo("Equalizer Mod v2.5.0 loaded!");
         }
 
         public bool IsAircraftAllowed(AircraftDefinition ac, FactionHQ hq)
@@ -70,6 +76,14 @@ namespace EqualizerMod
             if (restriction == 2 && (factionName.Contains("boscali") || factionName.Contains("bdf"))) return false;
 
             return true;
+        }
+
+        /// <summary>How freely the ordinary AI may fly this modded aircraft, from its setting.</summary>
+        public AiUse AiUseOf(AircraftDefinition ac)
+        {
+            string key = ac.jsonKey.ToLower();
+            if (!AircraftAiUse.ContainsKey(key)) BindAircraftConfig(ac);
+            return AircraftAiUse.TryGetValue(key, out var use) ? use.Value : AiUse.AceOnly;
         }
 
         public bool IsGroundFactionAllowed(VehicleDefinition vd, FactionHQ hq)
@@ -111,6 +125,9 @@ namespace EqualizerMod
                 AircraftMultipliers[key] = Config.Bind("Aircraft Multipliers", $"{dispName} Multiplier", 1.0f,
                     new BepInEx.Configuration.ConfigDescription($"Equalization multiplier for {dispName} (0-10)",
                     new BepInEx.Configuration.AcceptableValueRange<float>(0f, 10f)));
+
+                AircraftAiUse[key] = Config.Bind("Aircraft AI Use", $"{dispName} AI Use", AiMix.DefaultUse(ac.jsonKey, ac.value),
+                    $"How often ordinary AI factions fly {dispName}: Common, Rare, or AceOnly (never; players and ace mods can still fly it).");
             }
         }
 
@@ -147,7 +164,8 @@ namespace EqualizerMod
         public static void Postfix(FactionHQ __instance)
         {
             if (EqualizerPlugin.EqualizeEnabled != null && !EqualizerPlugin.EqualizeEnabled.Value) return;
-            EqualizerLogic.EqualizeAircraftInventory(__instance);
+            AiDeployment.RememberMissionStock(__instance);
+            if (!AiDeployment.MissionSkipped()) EqualizerLogic.EqualizeAircraftInventory(__instance);
             EqualizerLogic.EqualizeGroundInventory(__instance);
         }
     }
@@ -236,7 +254,8 @@ namespace EqualizerMod
                             Debug.Log($"[EqualizerMod] Anti-Cheat ignored non-production supply of {aircraftDefinition.unitName}");
                         return;
                     }
-                    EqualizerLogic.EqualizeAircraftProduction(__instance, aircraftDefinition, amount);
+                    if (ProductionContext.Active) AiDeployment.RememberProduced(__instance, aircraftDefinition);
+                    if (!AiDeployment.MissionSkipped()) EqualizerLogic.EqualizeAircraftProduction(__instance, aircraftDefinition, amount);
                 }
                 else if (unitDefinition is VehicleDefinition && ProductionContext.CurrentFactory != null)
                 {
@@ -398,7 +417,7 @@ namespace EqualizerMod
             return VanillaVehicleKeys.Contains(prefabName) || IsExtraVanillaKey(prefabName);
         }
 
-        private static bool IsSegregatedAircraft(AircraftDefinition definition)
+        public static bool IsSegregatedAircraft(AircraftDefinition definition)
         {
             if (definition == null) return false;
 
