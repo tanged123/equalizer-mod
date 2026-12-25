@@ -78,19 +78,20 @@ namespace EqualizerMod
             Add(AiUse.Common, AiJob.Prop | AiJob.Light, "Aryx_PropAttacker1");
             Add(AiUse.Common, AiJob.Light | AiJob.Fighter, "Aryx_LightFighter1", "JF17_Thunder");
             Add(AiUse.Common, AiJob.Light | AiJob.Attack, "SuperBuccaneerS1A_Local");
-            Add(AiUse.Common, AiJob.Fighter, "Aryx_F16M_KingViper", "1509_palafighter1", "PALA_KR44_Revenant", "J20_NativeMinimum",
-                "F35A_Vector2080", "F15EX_MTD", "F16XL", "MiG31B", "RafaleM_AC8", "Su33_FlankerD", "Su57_Felon");
+            Add(AiUse.Common, AiJob.Fighter, "Aryx_F16M_KingViper", "1509_palafighter1", "PALA_KR44_Revenant",
+                "F15EX_MTD", "F16XL", "MiG31B", "RafaleM_AC8", "Su33_FlankerD", "Su57_Felon");
             Add(AiUse.Common, AiJob.AttackHelo, "Aryx_LightHelicopter1", "OH58D_Kiowa");
             Add(AiUse.Common, AiJob.AttackHelo | AiJob.UtilityHelo, "SAH24_WildVepr", "AH16N_LittleOwl");
-            Add(AiUse.Common, AiJob.Bomber, "B1B_Lancer", "PB22Trident", "P5_Mako");
-            Add(AiUse.Common, AiJob.Support, "EA36_AC8");
+            Add(AiUse.Common, AiJob.Bomber, "PB22Trident", "P5_Mako");
+            Add(AiUse.Common, AiJob.Light | AiJob.Drone, "P_MiniDrone1");
 
-            Add(AiUse.Rare, AiJob.Fighter, "Aryx_F22E_StrikeRaptor", "Aryx_Interceptor1", "NukeOps_Huntsmen", "P_Trisurface1", "Eroge_J36_Yulong");
+            Add(AiUse.Rare, AiJob.Fighter, "Aryx_F22E_StrikeRaptor", "Aryx_Interceptor1", "NukeOps_Huntsmen", "P_Trisurface1", "Eroge_J36_Yulong",
+                "F35A_Vector2080", "J20_NativeMinimum");
             Add(AiUse.Rare, AiJob.Attack | AiJob.Bomber, "A55BEvictor_Local");
-            Add(AiUse.Rare, AiJob.Bomber, "baanish_centurion");
+            Add(AiUse.Rare, AiJob.Bomber, "baanish_centurion", "B1B_Lancer");
             Add(AiUse.Rare, AiJob.Transport, "Aryx_CargoPlane1", "C31F_Transport");
-            Add(AiUse.Rare, AiJob.Support, "E9_Blackout");
-            Add(AiUse.Rare, AiJob.Light | AiJob.Drone, "kestrel", "P_MiniDrone1");
+            Add(AiUse.Rare, AiJob.Support, "E9_Blackout", "EA36_AC8");
+            Add(AiUse.Rare, AiJob.Light | AiJob.Drone, "kestrel");
         }
 
         private static void Add(AiUse use, AiJob jobs, params string[] keys)

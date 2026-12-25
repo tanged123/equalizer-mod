@@ -75,7 +75,23 @@ namespace EqualizerMod
             List<StandardLoadout> usable = presets
                 .Where(p => IsAcceptable(p) && !p.disabled && p.AllowedByHQ(weapons, hq))
                 .ToList();
-            return usable.Count > 0 ? usable[Random.Range(0, usable.Count)] : Build(definition, weapons, hq, airbase);
+            if (usable.Count > 0) return usable[Random.Range(0, usable.Count)];
+            return SupportLoadout(definition, weapons, hq) ?? Build(definition, weapons, hq, airbase);
+        }
+
+        /// <summary>The player's default weapons for a jammer or radar plane, which built loadouts would arm like a fighter.</summary>
+        private static StandardLoadout SupportLoadout(AircraftDefinition definition, WeaponManager weapons, FactionHQ hq)
+        {
+            Loadout usual = definition.aircraftParameters.DefaultPlayerLoadout;
+            if (usual == null || (AiDeployment.JobsOf(definition) & AiJob.Support) == 0) return null;
+            var preset = new StandardLoadout
+            {
+                Name = "Equalizer support",
+                loadout = usual,
+                FuelRatio = definition.aircraftParameters.DefaultFuelLevel
+            };
+            bool nuclear = usual.mounts.Any(m => m.WeaponMount?.info != null && m.WeaponMount.info.nuclear);
+            return !nuclear && IsAcceptable(preset) && preset.AllowedByHQ(weapons, hq) ? preset : null;
         }
 
         private static bool IsAcceptable(StandardLoadout preset)

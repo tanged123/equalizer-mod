@@ -137,7 +137,7 @@ namespace EqualizerMod
             return EqualizerPlugin.Instance.AiUseOf(ac);
         }
 
-        private static AiJob JobsOf(AircraftDefinition ac)
+        public static AiJob JobsOf(AircraftDefinition ac)
         {
             if (JobCache.TryGetValue(ac, out AiJob jobs)) return jobs;
             bool helicopter = ac.unitPrefab != null && ac.unitPrefab.GetComponentInChildren<AutopilotHelo>(true) != null;
