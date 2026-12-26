@@ -67,6 +67,17 @@ namespace EqualizerMod
 
         private static readonly Dictionary<string, Entry> Known = new Dictionary<string, Entry>(StringComparer.OrdinalIgnoreCase);
 
+        /// <summary>
+        /// Variants their own mods keep hidden. They are not meant to be flown,
+        /// so Equalizer gives them no stock and no settings, and the AI never launches them.
+        /// </summary>
+        public static readonly HashSet<string> HiddenVariants = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "JP_FS20_A", "JP_FS20_AHS", "JP_FS20_CHS", "JP_FQ20_A", "JP_FS20_T", "JP_FS20_NA", "JP_FS20_EX",
+            "JP_KR67_NGAD", "JP_KRB67_B", "JP_KR67_U", "JP_KR67_Z", "JP_KR67_EKT",
+            "JP_C75V", "JP_C75S", "JP_KC75T", "jp_bg280_bomber"
+        };
+
         static AiMix()
         {
             // Superplanes, flying lasers and joke content: left to aces and players.
@@ -82,7 +93,9 @@ namespace EqualizerMod
             Add(AiUse.Common, AiJob.Light | AiJob.Fighter, "Aryx_LightFighter1", "JF17_Thunder");
             Add(AiUse.Common, AiJob.Light | AiJob.Attack, "SuperBuccaneerS1A_Local");
             Add(AiUse.Common, AiJob.Fighter, "Aryx_F16M_KingViper", "1509_palafighter1", "PALA_KR44_Revenant",
-                "F15EX_MTD", "F16XL", "MiG31B", "RafaleM_AC8", "Su33_FlankerD", "Su57_Felon");
+                "F15EX_MTD", "F16XL", "MiG31B", "RafaleM_AC8", "Su33_FlankerD", "Su57_Felon",
+                "JP_FS20_CTOL", "JP_KR67_B");
+            Add(AiUse.Common, AiJob.Fighter | AiJob.Attack, "JP_KRB67_A");
             Add(AiUse.Common, AiJob.Attack, "A10E_Thunderbolt");
             Add(AiUse.Common, AiJob.AttackHelo, "Aryx_LightHelicopter1", "OH58D_Kiowa", "AH31_Kukri");
             Add(AiUse.Common, AiJob.AttackHelo | AiJob.UtilityHelo, "SAH24_WildVepr", "AH16N_LittleOwl");
@@ -90,11 +103,14 @@ namespace EqualizerMod
             Add(AiUse.Common, AiJob.Light | AiJob.Drone, "P_MiniDrone1");
 
             Add(AiUse.Rare, AiJob.Fighter, "Aryx_F22E_StrikeRaptor", "Aryx_Interceptor1", "NukeOps_Huntsmen", "P_Trisurface1", "Eroge_J36_Yulong",
-                "F35A_Vector2080", "J20_NativeMinimum");
+                "F35A_Vector2080", "J20_NativeMinimum",
+                "JP_KR67_X2");
+            Add(AiUse.Rare, AiJob.Fighter | AiJob.Attack, "JP_FS20_E");
+            Add(AiUse.Rare, AiJob.Attack, "JP_AC75");
             Add(AiUse.Rare, AiJob.Attack | AiJob.Bomber, "A55BEvictor_Local");
             Add(AiUse.Rare, AiJob.Bomber, "baanish_centurion", "B1B_Lancer");
-            Add(AiUse.Rare, AiJob.Transport, "Aryx_CargoPlane1", "C31F_Transport");
-            Add(AiUse.Rare, AiJob.Support, "E9_Blackout", "EA36_AC8");
+            Add(AiUse.Rare, AiJob.Transport, "Aryx_CargoPlane1", "C31F_Transport", "JP_KC75", "jp_superheavy_ground_test");
+            Add(AiUse.Rare, AiJob.Support, "E9_Blackout", "EA36_AC8", "JP_EF20_G");
             Add(AiUse.Rare, AiJob.Light | AiJob.Drone, "kestrel");
         }
 

@@ -234,6 +234,7 @@ namespace EqualizerMod
             List<AircraftDefinition> slots = Encyclopedia.i.aircraft.Where(ac => ac != null
                 && hq.GetUnitSupply(ac) > reserve
                 && (EqualizerLogic.IsVanillaAircraft(ac) || state.MissionStock.Contains(ac))
+                && !EqualizerLogic.IsSegregatedAircraft(ac)
                 && UseOf(ac) != AiUse.AceOnly
                 && launchable.Contains(ac)).ToList();
             if (slots.Count == 0) return;
