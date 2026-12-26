@@ -401,7 +401,7 @@ namespace EqualizerMod
             AiDeployment.Attempt attempt = AiDeployment.Current;
             if (attempt == null || definition != attempt.Pick) return;
             double start = attempt.Timer.Elapsed.TotalMilliseconds;
-            __result = AiWeapons.Choose(__result, definition, hq, attempt.Airbase);
+            __result = AiWeapons.Choose(__result, definition, AiDeployment.JobsOf(attempt.Slot), hq, attempt.Airbase);
             attempt.ArmTime += attempt.Timer.Elapsed.TotalMilliseconds - start;
             attempt.Loadout = __result?.Name ?? "";
         }
