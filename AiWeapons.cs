@@ -76,17 +76,26 @@ namespace EqualizerMod
                 .Where(p => IsAcceptable(p) && !p.disabled && p.AllowedByHQ(weapons, hq))
                 .ToList();
             if (usable.Count > 0) return usable[Random.Range(0, usable.Count)];
-            return SupportLoadout(definition, weapons, hq) ?? Build(definition, weapons, hq, airbase);
+            return UsualLoadout(definition, weapons, hq) ?? Build(definition, weapons, hq, airbase);
         }
 
-        /// <summary>The player's default weapons for a jammer or radar plane, which built loadouts would arm like a fighter.</summary>
-        private static StandardLoadout SupportLoadout(AircraftDefinition definition, WeaponManager weapons, FactionHQ hq)
+        /// <summary>
+        /// The player's default weapons, for a jammer or radar plane, which built loadouts would arm
+        /// like a fighter, and for a bomber whose mod gives it no presets at all.
+        /// </summary>
+        private static StandardLoadout UsualLoadout(AircraftDefinition definition, WeaponManager weapons, FactionHQ hq)
         {
             Loadout usual = definition.aircraftParameters.DefaultPlayerLoadout;
-            if (usual == null || (AiDeployment.JobsOf(definition) & AiJob.Support) == 0) return null;
+            if (usual == null) return null;
+
+            AiJob jobs = AiDeployment.JobsOf(definition);
+            StandardLoadout[] presets = definition.aircraftParameters.StandardLoadouts;
+            bool bareBomber = (jobs & AiJob.Bomber) != 0 && (presets == null || presets.Length == 0);
+            if ((jobs & AiJob.Support) == 0 && !bareBomber) return null;
+
             var preset = new StandardLoadout
             {
-                Name = "Equalizer support",
+                Name = bareBomber ? "Equalizer default bombs" : "Equalizer support",
                 loadout = usual,
                 FuelRatio = definition.aircraftParameters.DefaultFuelLevel
             };
