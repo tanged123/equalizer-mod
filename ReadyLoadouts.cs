@@ -38,10 +38,11 @@ namespace EqualizerMod
             ["Bombing"] = AiJob.Attack | AiJob.Bomber,
             ["Cruise missiles"] = AiJob.Bomber,
             ["Anti-ship"] = AnyStrike,
-            ["Submarine hunt"] = AiJob.Bomber | AiJob.AttackHelo | AiJob.UtilityHelo,
+            ["Submarine hunt"] = AiJob.Bomber | AiJob.AttackHelo | AiJob.UtilityHelo | AiJob.Support,
             ["SEAD"] = AiJob.Attack | AiJob.Bomber | AiJob.Support,
             ["Jamming"] = AiJob.Support,
-            ["Radar patrol"] = AiJob.Support,
+            ["AWACS"] = AiJob.Support,
+            ["Missile defence"] = AiJob.Support,
             ["Drones"] = AiJob.Bomber | AiJob.Transport | AiJob.Support
         };
 
