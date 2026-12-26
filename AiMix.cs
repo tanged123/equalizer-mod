@@ -113,7 +113,8 @@ namespace EqualizerMod
             Add(AiUse.Rare, AiJob.Attack | AiJob.Bomber, "A55BEvictor_Local");
             Add(AiUse.Rare, AiJob.Bomber, "baanish_centurion", "B1B_Lancer", "PB22Trident", "jp_bg280_bomber", "B52J");
             Add(AiUse.Rare, AiJob.Transport, "Aryx_CargoPlane1", "JP_KC75", "jp_superheavy_ground_test", "HeavyLiftTandem1");
-            Add(AiUse.Rare, AiJob.Support, "E9_Blackout", "P220Primrose", "EA36_AC8", "JP_EF20_G");
+            Add(AiUse.Rare, AiJob.Support, "E9_Blackout", "P220Primrose", "UT_Skua", "EA36_AC8", "JP_EF20_G");
+            Add(AiUse.Rare, AiJob.UtilityHelo, "UT_Angler");
             Add(AiUse.Rare, AiJob.Light | AiJob.Drone, "kestrel");
         }
 
