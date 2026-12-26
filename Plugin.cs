@@ -8,7 +8,7 @@ using System.Linq;
 
 namespace EqualizerMod
 {
-    [BepInPlugin("com.equalizer.unified", "Equalizer Mod", "2.6.7")]
+    [BepInPlugin("com.equalizer.unified", "Equalizer Mod", "2.6.8")]
     public class EqualizerPlugin : BaseUnityPlugin
     {
         public static EqualizerPlugin Instance;
@@ -34,6 +34,8 @@ namespace EqualizerMod
         public static Dictionary<string, BepInEx.Configuration.ConfigEntry<int>> GroundRestrictions = new Dictionary<string, BepInEx.Configuration.ConfigEntry<int>>();
         public static Dictionary<string, BepInEx.Configuration.ConfigEntry<float>> GroundMultipliers = new Dictionary<string, BepInEx.Configuration.ConfigEntry<float>>();
 
+        private static BepInEx.Configuration.ConfigEntry<int> AiUseDefaultsVersion;
+
         private void Awake()
         {
             Instance = this;
@@ -50,11 +52,19 @@ namespace EqualizerMod
             EnableSideSpawn = Config.Bind("Ground", "Enable Side Spawn", true, "If enabled, modded linked units will spawn to the side of the depot instead of the front door.");
 
             AiDeployment.BindConfig(Config);
+            AiUseDefaultsVersion = Config.Bind("Aircraft AI Use", "Defaults Version", 0,
+                "Set by the mod, to update defaults that have changed only once. A value you choose afterwards stays.");
             GroundMix.BindConfig(Config);
 
             var harmony = new Harmony("com.equalizer.unified");
             harmony.PatchAll();
-            Logger.LogInfo("Equalizer Mod v2.6.7 loaded!");
+            Logger.LogInfo("Equalizer Mod v2.6.8 loaded!");
+        }
+
+        /// <summary>Call when every aircraft has its settings, so that the updates above don't run again.</summary>
+        public void DefaultsAreUpdated()
+        {
+            AiUseDefaultsVersion.Value = AiMix.DefaultsVersion;
         }
 
         public bool IsAircraftAllowed(AircraftDefinition ac, FactionHQ hq)
@@ -136,6 +146,11 @@ namespace EqualizerMod
 
                 AircraftAiUse[key] = Config.Bind("Aircraft AI Use", $"{dispName} AI Use", AiMix.DefaultUse(ac.jsonKey, ac.value),
                     $"How often ordinary AI factions fly {dispName}: Common, Rare, or AceOnly (never; players and ace mods can still fly it).");
+                if (AiMix.IsOutdatedDefault(ac.jsonKey, AircraftAiUse[key].Value, AiUseDefaultsVersion.Value))
+                {
+                    AircraftAiUse[key].Value = AiMix.DefaultUse(ac.jsonKey, ac.value);
+                    Log.LogInfo($"{dispName}: AI Use updated to its new default, {AircraftAiUse[key].Value}.");
+                }
             }
         }
 
@@ -520,6 +535,7 @@ namespace EqualizerMod
             {
                 EqualizerPlugin.Instance.BindAircraftConfig(ac);
             }
+            EqualizerPlugin.Instance.DefaultsAreUpdated();
         }
 
         public static void ScanVehicles()
