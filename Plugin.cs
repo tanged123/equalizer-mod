@@ -8,7 +8,7 @@ using System.Linq;
 
 namespace EqualizerMod
 {
-    [BepInPlugin("com.equalizer.unified", "Equalizer Mod", "2.5.4")]
+    [BepInPlugin("com.equalizer.unified", "Equalizer Mod", "2.5.5")]
     public class EqualizerPlugin : BaseUnityPlugin
     {
         public static EqualizerPlugin Instance;
@@ -53,7 +53,7 @@ namespace EqualizerMod
 
             var harmony = new Harmony("com.equalizer.unified");
             harmony.PatchAll();
-            Logger.LogInfo("Equalizer Mod v2.5.4 loaded!");
+            Logger.LogInfo("Equalizer Mod v2.5.5 loaded!");
         }
 
         public bool IsAircraftAllowed(AircraftDefinition ac, FactionHQ hq)
@@ -449,6 +449,19 @@ namespace EqualizerMod
             return string.IsNullOrEmpty(ac.unitName) ? ac.jsonKey : $"{ac.unitName} ({ac.jsonKey})";
         }
 
+        private const int TopStockTier = 6;
+
+        /// <summary>
+        /// The group an aircraft's stock belongs to: its rank, except that the Alkyon AB-4 always
+        /// leads the top group and every higher rank joins it. A balance mod can then move the AB-4
+        /// down or put modded aircraft at rank 7 without leaving the top ones with nothing to follow.
+        /// </summary>
+        public static int StockTier(AircraftDefinition ac)
+        {
+            if (string.Equals(ac.jsonKey, "FastBomber1", StringComparison.OrdinalIgnoreCase)) return TopStockTier;
+            return Math.Min(ac.aircraftParameters.rankRequired, TopStockTier);
+        }
+
         public static void ScanAircraft()
         {
             Debug.Log("[EqualizerMod] Scanning for aircraft definitions...");
@@ -465,7 +478,7 @@ namespace EqualizerMod
                     continue;
                 }
 
-                int rank = ac.aircraftParameters.rankRequired;
+                int rank = StockTier(ac);
                 bool isModded = !IsVanillaAircraft(ac);
 
                 if (!TierInfoMap.ContainsKey(rank))
@@ -618,7 +631,7 @@ namespace EqualizerMod
 
             if (!IsVanillaAircraft(aircraftDefinition)) return;
 
-            int rank = aircraftDefinition.aircraftParameters.rankRequired;
+            int rank = StockTier(aircraftDefinition);
             if (!TierInfoMap.ContainsKey(rank)) return;
 
             var tier = TierInfoMap[rank];
