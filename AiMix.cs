@@ -86,6 +86,8 @@ namespace EqualizerMod
             // Not made for an AI launched from a hangar: the Vandal's own AI only flies it when a C-75 drops it, and
             // the Submarine Pack's boats, which count as aircraft, get their AI crews from that mod.
             Add(AiUse.AceOnly, AiJob.None, "qs46", "LVT_Leviathan", "LVT_Borei", "LVT_Ohio", "LVT_Columbia", "LVT_Belgorod");
+            // The Ka-50 has flight physics of its own and no autopilot, so only a player can fly it.
+            Add(AiUse.AceOnly, AiJob.None, "ka50_blackshark");
             Add(AiUse.AceOnly, AiJob.Bomber, "baanish_praetor");
             Add(AiUse.AceOnly, AiJob.Support, "YAL1");
             Add(AiUse.AceOnly, AiJob.Transport, "C31F_Transport");
@@ -98,7 +100,7 @@ namespace EqualizerMod
                 "JP_FS20_CTOL", "JP_KR67_B");
             Add(AiUse.Common, AiJob.Fighter | AiJob.Attack, "JP_KRB67_A");
             Add(AiUse.Common, AiJob.Attack, "A10E_Thunderbolt");
-            Add(AiUse.Common, AiJob.AttackHelo, "Aryx_LightHelicopter1", "OH58D_Kiowa", "AH31_Kukri");
+            Add(AiUse.Common, AiJob.AttackHelo, "Aryx_LightHelicopter1", "OH58D_Kiowa", "AH31_Kukri", "BlueThunder");
             Add(AiUse.Common, AiJob.AttackHelo | AiJob.UtilityHelo, "SAH24_WildVepr", "AH16N_LittleOwl");
             Add(AiUse.Common, AiJob.Bomber, "PB22Trident", "P5_Mako");
             Add(AiUse.Common, AiJob.Light | AiJob.Drone, "P_MiniDrone1");
