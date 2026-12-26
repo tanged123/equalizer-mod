@@ -124,6 +124,40 @@ namespace EqualizerMod
                 new BepInEx.Configuration.AcceptableValueRange<float>(0f, 1f)));
         }
 
+        /// <summary>
+        /// Whether a depot may send out a stand-in for the vehicle it was asked for. A mod whose commanders order
+        /// exact vehicles turns this off for its own missions and asks <see cref="ShareOf"/> what a side may order.
+        /// Vehicles fresh from a factory are still replaced.
+        /// </summary>
+        public static bool DepotsSwap = true;
+
+        /// <summary>
+        /// How often a side should field a vehicle compared with an ordinary one: 1 for ordinary and vanilla ones,
+        /// less for rare ones, and 0 for one that is not for this side or not for ordinary AI at all.
+        /// </summary>
+        public static float ShareOf(VehicleDefinition vehicle, FactionHQ hq)
+        {
+            if (vehicle == null || hq == null) return 0f;
+            if (EqualizerLogic.IsVanillaGround(vehicle)) return 1f;
+            if (!StandsInFor.TryGetValue(vehicle.jsonKey, out string[] replaced)
+                || !replaced.Any(vanilla => IsUsedBy(vanilla, hq.faction?.factionName))
+                || !OnItsSide(vehicle.jsonKey, hq)
+                || !EqualizerPlugin.Instance.IsGroundSideAllowed(vehicle, hq)
+                || (vehicle.jsonKey == ShipHunter && !ReadyLoadouts.KnowsEnemyShips(hq))) return 0f;
+            return WeightOf(vehicle.jsonKey, NetworkSceneSingleton<MissionManager>.i.MissionTime / 60f);
+        }
+
+        /// <summary>Whether a side has this vanilla vehicle in the game's own missions.</summary>
+        public static bool IsUsedBy(string vanillaKey, string side)
+        {
+            bool Starts(string family) => vanillaKey.StartsWith(family, StringComparison.OrdinalIgnoreCase);
+            bool Is(string key) => string.Equals(vanillaKey, key, StringComparison.OrdinalIgnoreCase);
+            if (Is("HLT-E")) return true;
+            if (Starts("AFV8") || Starts("HLT") || Is("MBT")) return !string.Equals(side, "Primeva", StringComparison.OrdinalIgnoreCase);
+            if (Starts("Linebreaker") || Starts("Truck2") || Is("MBT1")) return !string.Equals(side, "Boscali", StringComparison.OrdinalIgnoreCase);
+            return true;
+        }
+
         /// <summary>The vehicle to send out: a modded stand-in, or the one the depot was asked for.</summary>
         public static VehicleDefinition Pick(VehicleDefinition asked, FactionHQ hq)
         {
@@ -178,7 +212,7 @@ namespace EqualizerMod
         public static void Prefix(VehicleDepot __instance, ref VehicleDefinition vehicleDefinition, out VehicleDefinition __state)
         {
             __state = vehicleDefinition;
-            if (EqualizerPlugin.EqualizeEnabled.Value) vehicleDefinition = GroundMix.Pick(vehicleDefinition, __instance.HQ);
+            if (EqualizerPlugin.EqualizeEnabled.Value && GroundMix.DepotsSwap) vehicleDefinition = GroundMix.Pick(vehicleDefinition, __instance.HQ);
         }
 
         public static void Postfix(VehicleDepot __instance, VehicleDefinition vehicleDefinition, bool __result, VehicleDefinition __state)
