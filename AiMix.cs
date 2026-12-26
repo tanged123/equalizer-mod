@@ -75,7 +75,7 @@ namespace EqualizerMod
         {
             "JP_FS20_A", "JP_FS20_AHS", "JP_FS20_CHS", "JP_FQ20_A", "JP_FS20_T", "JP_FS20_NA", "JP_FS20_EX",
             "JP_KR67_NGAD", "JP_KRB67_B", "JP_KR67_U", "JP_KR67_Z", "JP_KR67_EKT",
-            "JP_C75V", "JP_C75S", "JP_KC75T", "jp_bg280_bomber"
+            "JP_C75V", "JP_C75S", "JP_KC75T"
         };
 
         static AiMix()
@@ -109,7 +109,7 @@ namespace EqualizerMod
             Add(AiUse.Rare, AiJob.Fighter | AiJob.Attack, "JP_FS20_E");
             Add(AiUse.Rare, AiJob.Attack, "JP_AC75");
             Add(AiUse.Rare, AiJob.Attack | AiJob.Bomber, "A55BEvictor_Local");
-            Add(AiUse.Rare, AiJob.Bomber, "baanish_centurion", "B1B_Lancer");
+            Add(AiUse.Rare, AiJob.Bomber, "baanish_centurion", "B1B_Lancer", "jp_bg280_bomber");
             Add(AiUse.Rare, AiJob.Transport, "Aryx_CargoPlane1", "JP_KC75", "jp_superheavy_ground_test");
             Add(AiUse.Rare, AiJob.Support, "E9_Blackout", "EA36_AC8", "JP_EF20_G");
             Add(AiUse.Rare, AiJob.Light | AiJob.Drone, "kestrel");
