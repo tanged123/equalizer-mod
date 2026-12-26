@@ -88,12 +88,13 @@ namespace EqualizerMod
             Add(AiUse.AceOnly, AiJob.None, "qs46", "LVT_Leviathan", "LVT_Borei", "LVT_Ohio", "LVT_Columbia", "LVT_Belgorod");
             Add(AiUse.AceOnly, AiJob.Bomber, "baanish_praetor");
             Add(AiUse.AceOnly, AiJob.Support, "YAL1");
+            Add(AiUse.AceOnly, AiJob.Transport, "C31F_Transport");
 
             Add(AiUse.Common, AiJob.Prop | AiJob.Light, "Aryx_PropAttacker1");
             Add(AiUse.Common, AiJob.Light | AiJob.Fighter, "Aryx_LightFighter1", "JF17_Thunder");
             Add(AiUse.Common, AiJob.Light | AiJob.Attack, "SuperBuccaneerS1A_Local");
             Add(AiUse.Common, AiJob.Fighter, "Aryx_F16M_KingViper", "1509_palafighter1", "PALA_KR44_Revenant",
-                "F15EX_MTD", "F16XL", "MiG31B", "RafaleM_AC8", "Su33_FlankerD", "Su57_Felon",
+                "F15EX_MTD", "F15C_Eagle", "F16XL", "MiG31B", "RafaleM_AC8", "Su33_FlankerD", "Su57_Felon",
                 "JP_FS20_CTOL", "JP_KR67_B");
             Add(AiUse.Common, AiJob.Fighter | AiJob.Attack, "JP_KRB67_A");
             Add(AiUse.Common, AiJob.Attack, "A10E_Thunderbolt");
@@ -109,7 +110,7 @@ namespace EqualizerMod
             Add(AiUse.Rare, AiJob.Attack, "JP_AC75");
             Add(AiUse.Rare, AiJob.Attack | AiJob.Bomber, "A55BEvictor_Local");
             Add(AiUse.Rare, AiJob.Bomber, "baanish_centurion", "B1B_Lancer");
-            Add(AiUse.Rare, AiJob.Transport, "Aryx_CargoPlane1", "C31F_Transport", "JP_KC75", "jp_superheavy_ground_test");
+            Add(AiUse.Rare, AiJob.Transport, "Aryx_CargoPlane1", "JP_KC75", "jp_superheavy_ground_test");
             Add(AiUse.Rare, AiJob.Support, "E9_Blackout", "EA36_AC8", "JP_EF20_G");
             Add(AiUse.Rare, AiJob.Light | AiJob.Drone, "kestrel");
         }
