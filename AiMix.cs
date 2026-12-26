@@ -93,17 +93,17 @@ namespace EqualizerMod
             Add(AiUse.AceOnly, AiJob.Transport, "C31F_Transport");
 
             Add(AiUse.Common, AiJob.Prop | AiJob.Light, "Aryx_PropAttacker1");
-            Add(AiUse.Common, AiJob.Light | AiJob.Fighter, "Aryx_LightFighter1", "JF17_Thunder");
+            Add(AiUse.Common, AiJob.Light | AiJob.Fighter, "Aryx_LightFighter1", "JF17_Thunder", "MiG21K");
             Add(AiUse.Common, AiJob.Light | AiJob.Attack, "SuperBuccaneerS1A_Local");
             Add(AiUse.Common, AiJob.Fighter, "Aryx_F16M_KingViper", "1509_palafighter1", "PALA_KR44_Revenant",
                 "F15EX_MTD", "F15C_Eagle", "F16XL", "MiG31B", "RafaleM_AC8", "Su33_FlankerD", "Su57_Felon",
-                "JP_FS20_CTOL", "JP_KR67_B");
-            Add(AiUse.Common, AiJob.Fighter | AiJob.Attack, "JP_KRB67_A");
-            Add(AiUse.Common, AiJob.Attack, "A10E_Thunderbolt");
+                "JP_FS20_CTOL", "JP_KR67_B", "mig29_Fulcrum", "mig29smt_Fulcrum");
+            Add(AiUse.Common, AiJob.Fighter | AiJob.Attack, "JP_KRB67_A", "Su34_Fullback");
+            Add(AiUse.Common, AiJob.Attack, "A10E_Thunderbolt", "Su25_Frogfoot");
             Add(AiUse.Common, AiJob.AttackHelo, "Aryx_LightHelicopter1", "OH58D_Kiowa", "AH31_Kukri", "BlueThunder");
             Add(AiUse.Common, AiJob.AttackHelo | AiJob.UtilityHelo, "SAH24_WildVepr", "AH16N_LittleOwl");
             Add(AiUse.Common, AiJob.Bomber, "P5_Mako");
-            Add(AiUse.Common, AiJob.Light | AiJob.Drone, "P_MiniDrone1");
+            Add(AiUse.Common, AiJob.Light | AiJob.Drone, "P_MiniDrone1", "ms17poacher");
 
             Add(AiUse.Rare, AiJob.Fighter, "Aryx_F22E_StrikeRaptor", "Aryx_Interceptor1", "NukeOps_Huntsmen", "P_Trisurface1", "Eroge_J36_Yulong",
                 "F35A_Vector2080", "J20_NativeMinimum",
@@ -111,9 +111,9 @@ namespace EqualizerMod
             Add(AiUse.Rare, AiJob.Fighter | AiJob.Attack, "JP_FS20_E");
             Add(AiUse.Rare, AiJob.Attack, "JP_AC75");
             Add(AiUse.Rare, AiJob.Attack | AiJob.Bomber, "A55BEvictor_Local");
-            Add(AiUse.Rare, AiJob.Bomber, "baanish_centurion", "B1B_Lancer", "PB22Trident", "jp_bg280_bomber");
-            Add(AiUse.Rare, AiJob.Transport, "Aryx_CargoPlane1", "JP_KC75", "jp_superheavy_ground_test");
-            Add(AiUse.Rare, AiJob.Support, "E9_Blackout", "EA36_AC8", "JP_EF20_G");
+            Add(AiUse.Rare, AiJob.Bomber, "baanish_centurion", "B1B_Lancer", "PB22Trident", "jp_bg280_bomber", "B52J");
+            Add(AiUse.Rare, AiJob.Transport, "Aryx_CargoPlane1", "JP_KC75", "jp_superheavy_ground_test", "HeavyLiftTandem1");
+            Add(AiUse.Rare, AiJob.Support, "E9_Blackout", "P220Primrose", "EA36_AC8", "JP_EF20_G");
             Add(AiUse.Rare, AiJob.Light | AiJob.Drone, "kestrel");
         }
 
