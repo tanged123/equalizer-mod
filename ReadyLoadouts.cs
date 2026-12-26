@@ -114,7 +114,7 @@ namespace EqualizerMod
             return _for?.Invoke(definition) ?? None;
         }
 
-        /// <summary>The plugin's method, or null without it or with a version older than 1.30.0.</summary>
+        /// <summary>The plugin's method, or null without it or with a version that has no such list.</summary>
         private static Func<AircraftDefinition, StandardLoadout[]> Find()
         {
             MethodInfo method = AccessTools.TypeByName("ModpackBalance.ReadyLoadouts")
