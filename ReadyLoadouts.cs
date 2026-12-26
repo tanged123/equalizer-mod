@@ -55,18 +55,20 @@ namespace EqualizerMod
         }
 
         /// <summary>
-        /// The share of flights each loadout gets, for a list that starts with the aircraft's
-        /// strength. That one takes half of them, or a third when it does not suit the job. The
-        /// others share the rest, and those that suit the job come up three times as often.
+        /// How often each loadout is flown, for a list that starts with the aircraft's strength. The
+        /// strength comes up as often as all others that suit the job together, or half as often
+        /// when it does not suit the job itself. The ones that don't suit it stay a rare exception.
         /// </summary>
         public static float[] Weights(IList<bool> fits, bool startsWithStrength)
         {
-            var weights = new float[fits.Count];
             int first = startsWithStrength ? 1 : 0;
-            float total = 0f;
-            for (int i = first; i < weights.Length; i++) total += weights[i] = fits[i] ? 3f : 1f;
-            for (int i = first; i < weights.Length; i++) weights[i] /= total;
-            if (startsWithStrength && weights.Length > 0) weights[0] = fits[0] ? 1f : 0.5f;
+            int suited = fits.Skip(first).Count(f => f), others = fits.Count - first - suited;
+            var weights = new float[fits.Count];
+            for (int i = 0; i < weights.Length; i++)
+            {
+                if (i < first) weights[i] = fits[i] ? 1f : 0.5f;
+                else weights[i] = fits[i] ? 1f / suited : 0.25f / others;
+            }
             return weights;
         }
     }
@@ -78,6 +80,7 @@ namespace EqualizerMod
     public static class ReadyLoadouts
     {
         private static readonly StandardLoadout[] None = Array.Empty<StandardLoadout>();
+        private static readonly HashSet<string> UndertowBoats = new HashSet<string> { "UT_Murmur", "UT_Scylla", "UT_Warden", "UT_Maelstrom", "UT_K99B" };
         private static bool _looked;
         private static Func<AircraftDefinition, StandardLoadout[]> _for;
 
@@ -86,13 +89,18 @@ namespace EqualizerMod
         {
             StandardLoadout[] all = For(definition);
             if (all.Length == 0) return null;
+            // An aircraft with nothing but specialised loadouts still flies those.
+            return Choose(all, weapons, job, hq, airbase, false) ?? Choose(all, weapons, job, hq, airbase, true);
+        }
 
+        private static StandardLoadout Choose(StandardLoadout[] all, WeaponManager weapons, AiJob job, FactionHQ hq, Airbase airbase, bool anyTarget)
+        {
             var usable = new List<StandardLoadout>();
             bool hasStrength = false;
             Lazy<HashSet<string>> known = new Lazy<HashSet<string>>(() => KnownTargets(hq));
             for (int i = 0; i < all.Length; i++)
             {
-                if (all[i] == null || all[i].disabled || !IsWorthwhile(all[i].Name, known)) continue;
+                if (all[i] == null || all[i].disabled || !(anyTarget || IsWorthwhile(all[i].Name, known))) continue;
                 StandardLoadout allowed = Allowed(all[i], weapons, hq, airbase);
                 if (allowed == null) continue;
                 hasStrength |= i == 0;
@@ -139,14 +147,18 @@ namespace EqualizerMod
                 if (!UnitRegistry.TryGetUnit(id, out Unit unit) || unit == null || unit.disabled || unit.NetworkHQ == hq) continue;
                 if (unit is Ship)
                 {
-                    // The submarine mod's boats are ships to the game. Their keys all start like this.
-                    bool submarine = unit.definition?.jsonKey != null && unit.definition.jsonKey.StartsWith("LVT_", StringComparison.Ordinal);
-                    known.Add(submarine ? "Submarine hunt" : "Anti-ship");
+                    known.Add(IsSubmarine(unit.definition?.jsonKey) ? "Submarine hunt" : "Anti-ship");
                 }
                 if (!(unit is Aircraft) && unit.radar is Radar) known.Add("SEAD");
                 if (known.Count == 3) break;
             }
             return known;
+        }
+
+        /// <summary>To the game, the boats of the Submarine Pack ("LVT_...") and of Undertow are ships like any other.</summary>
+        public static bool IsSubmarine(string key)
+        {
+            return key != null && (key.StartsWith("LVT_", StringComparison.Ordinal) || UndertowBoats.Contains(key));
         }
 
         /// <summary>
@@ -201,8 +213,10 @@ namespace EqualizerMod
             {
                 WeaponInfo info = mount.WeaponMount?.info;
                 if (info == null || info.gun) continue;
-                if (AiWeapons.AirValue(info) > 0f) targets |= Targets.Air;
-                if (AiWeapons.SurfaceValue(info) > 0f) targets |= Targets.Surface;
+                // The game rates most bombs a little against aircraft too, so the higher rating decides.
+                float air = AiWeapons.AirValue(info), surface = AiWeapons.SurfaceValue(info);
+                if (air > 0f && air >= surface) targets |= Targets.Air;
+                if (surface > 0f && surface >= air) targets |= Targets.Surface;
             }
             return targets;
         }
