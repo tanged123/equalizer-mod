@@ -82,6 +82,7 @@ namespace EqualizerMod
     {
         private static readonly StandardLoadout[] None = Array.Empty<StandardLoadout>();
         private static readonly HashSet<string> UndertowBoats = new HashSet<string> { "UT_Murmur", "UT_Scylla", "UT_Warden", "UT_Maelstrom", "UT_K99B" };
+        private const float SubmarineContactAge = 600f;
         private static bool _looked;
         private static Func<AircraftDefinition, StandardLoadout[]> _for;
 
@@ -145,24 +146,32 @@ namespace EqualizerMod
             return KnownTargets(hq).Contains("Anti-ship");
         }
 
+        /// <summary>Whether an enemy submarine was heard or seen lately enough to search for it.</summary>
+        public static bool KnowsEnemySubmarines(FactionHQ hq)
+        {
+            return KnownTargets(hq).Contains("Submarine hunt");
+        }
+
         /// <summary>The specialised loadouts that the enemies on the faction's map give a reason for.</summary>
         private static HashSet<string> KnownTargets(FactionHQ hq)
         {
             var known = new HashSet<string>();
-            foreach (PersistentID id in hq.trackingDatabase.Keys)
+            foreach (KeyValuePair<PersistentID, TrackingInfo> seen in hq.trackingDatabase)
             {
-                if (!UnitRegistry.TryGetUnit(id, out Unit unit) || unit == null || unit.disabled || unit.NetworkHQ == hq) continue;
-                if (unit is Ship)
+                if (!UnitRegistry.TryGetUnit(seen.Key, out Unit unit) || unit == null || unit.disabled || unit.NetworkHQ == hq) continue;
+                if (IsSubmarine(unit.definition?.jsonKey))
                 {
-                    known.Add(IsSubmarine(unit.definition?.jsonKey) ? "Submarine hunt" : "Anti-ship");
+                    // Contacts stay on the map for good, but a submarine doesn't stay where it was heard.
+                    if (Time.timeSinceLevelLoad - seen.Value.lastSpottedTime < SubmarineContactAge) known.Add("Submarine hunt");
                 }
+                else if (unit is Ship) known.Add("Anti-ship");
                 if (!(unit is Aircraft) && unit.radar is Radar) known.Add("SEAD");
                 if (known.Count == 3) break;
             }
             return known;
         }
 
-        /// <summary>To the game, the boats of the Submarine Pack ("LVT_...") and of Undertow are ships like any other.</summary>
+        /// <summary>To the game, the boats of the Submarine Pack ("LVT_...") are aircraft and those of Undertow are ships.</summary>
         public static bool IsSubmarine(string key)
         {
             return key != null && (key.StartsWith("LVT_", StringComparison.Ordinal) || UndertowBoats.Contains(key));
