@@ -2,13 +2,16 @@
 Equalize modded aircraft with vanilla in the inventory
 <img width="1237" height="667" alt="Photoroom-20260512_183024371" src="https://github.com/user-attachments/assets/cb578635-ebed-4f4f-8e31-8d1a989d20e6" />
 
-## AI aircraft mix (2.5)
+## AI aircraft and vehicle mix (2.5 and later)
 
 Ordinary AI factions now fly a mix of the installed aircraft without getting more aircraft than the mission gives them.
 
 - **How a launch works.** One of the mission's stocked aircraft is picked, then a modded aircraft with the same job (fighter, bomber, attack helicopter and so on) may fly in its place. The launch uses up the stocked airframe; the modded stock players draw on is untouched. The airframe comes back if the stand-in lands.
 - **Common, Rare, AceOnly.** Every modded aircraft has an "AI Use" setting. Rare ones are chosen less often and come as a squadron of up to four of a type. All Rare types together stay within a quarter of the faction's AI aircraft limit, with room for at least one squadron. AceOnly ones (superplanes, flying lasers) are never launched by an ordinary faction; players and ace mods still can. Unknown aircraft are judged by price: 150 and up is Rare, 400 and up is AceOnly.
 - **Mega weapons.** Modded nuclear, very expensive or very large weapons are kept off ordinary AI aircraft, which then fly another preset or a loadout built from their pylons. The game's own weapons still follow the mission's rules.
+- **Ramp-up.** Stand-ins start at rank 2 and may be one rank higher for every ten minutes of the mission ("Start Rank", "Minutes Per Rank"). One may always match the rank of the aircraft it replaces.
+- **Vehicles.** A depot sends out a modded vehicle in place of a vanilla one that does the same work 40% of the time ("Ground Mix", "Modded Share"). The pairs are in `GroundMix.cs`. Nuclear and hypersonic launchers, and launchers that need their own battery, are left out.
+- **Mission bans.** A modded aircraft that a mission bans by name stays banned for that side.
 - **Stock of top ranks.** Modded aircraft follow the vanilla aircraft of their own rank. The Alkyon AB-4 leads ranks 6 and up even if another mod changes its rank, so rank 7 aircraft follow it too.
 - **Settings.** Sections "AI Aircraft Mix" and "Aircraft AI Use" in `BepInEx/config/com.equalizer.unified.cfg`. "Leave These Missions Alone" switches the aircraft changes off for named missions, and "Log Launches" writes each AI launch to `LogOutput.log`.
 

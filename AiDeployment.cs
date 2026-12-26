@@ -24,6 +24,8 @@ namespace EqualizerMod
         public static ConfigEntry<float> RareWeight;
         public static ConfigEntry<int> RareSquadron;
         public static ConfigEntry<float> MaxRareShare;
+        public static ConfigEntry<int> StartRank;
+        public static ConfigEntry<float> MinutesPerRank;
         public static ConfigEntry<bool> BlockMega;
         public static ConfigEntry<string> MegaNames;
         public static ConfigEntry<float> MegaCost;
@@ -90,6 +92,12 @@ namespace EqualizerMod
             MaxRareShare = config.Bind(Section, "Max Rare Share", 0.25f, new ConfigDescription(
                 "Largest part of a faction's AI aircraft limit that may be Rare aircraft of any type. One squadron is always allowed.",
                 new AcceptableValueRange<float>(0f, 1f)));
+            StartRank = config.Bind(Section, "Start Rank", 2, new ConfigDescription(
+                "Highest rank of modded aircraft the AI may swap in when a mission starts. Aircraft of the same rank as the one they replace are always allowed.",
+                new AcceptableValueRange<int>(0, 7)));
+            MinutesPerRank = config.Bind(Section, "Minutes Per Rank", 10f, new ConfigDescription(
+                "Minutes until the AI may swap in modded aircraft one rank higher. 0 allows every rank from the start.",
+                new AcceptableValueRange<float>(0f, 60f)));
             BlockMega = config.Bind(Section, "Block Mega Weapons", true,
                 "Keep oversized modded weapons off ordinary AI aircraft. The game's own weapons still follow the mission's rules.");
             MegaNames = config.Bind(Section, "Mega Weapon Names",
@@ -145,6 +153,11 @@ namespace EqualizerMod
             if (JobCache.TryGetValue(ac, out AiJob jobs)) return jobs;
             bool helicopter = ac.unitPrefab != null && ac.unitPrefab.GetComponentInChildren<AutopilotHelo>(true) != null;
             return JobCache[ac] = AiMix.JobsOf(ac.jsonKey, helicopter, ac.roleIdentity.antiAir, ac.roleIdentity.antiSurface, ac.value);
+        }
+
+        private static int RankOf(AircraftDefinition ac)
+        {
+            return ac.aircraftParameters != null ? ac.aircraftParameters.rankRequired : 0;
         }
 
         private static bool CanAiFly(AircraftDefinition ac)
@@ -261,8 +274,11 @@ namespace EqualizerMod
             bool RareFits(AircraftDefinition ac) => FlyingOf(ac) < RareSquadron.Value
                 && rareRoom >= (state.Forming.ContainsKey(ac) ? 1 : RareSquadron.Value);
 
+            int rankLimit = AiMix.RankLimit(RankOf(slot), NetworkSceneSingleton<MissionManager>.i.MissionTime / 60f, StartRank.Value, MinutesPerRank.Value);
+
             List<AircraftDefinition> pool = Encyclopedia.i.aircraft.Where(ac => ac != null && ac != slot
                 && !EqualizerLogic.IsVanillaAircraft(ac)
+                && RankOf(ac) <= rankLimit
                 && (JobsOf(ac) & jobs) != 0
                 && UseOf(ac) != AiUse.AceOnly
                 && (UseOf(ac) != AiUse.Rare || RareFits(ac))
