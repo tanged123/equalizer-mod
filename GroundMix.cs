@@ -19,6 +19,9 @@ namespace EqualizerMod
         /// Modded vehicles and the vanilla ones they may replace, which do the same work. Left out on
         /// purpose: nuclear and hypersonic launchers, land superheavies, and anything that only works as part of a
         /// battery with its own radar or fire control, such as the Patriot and the S-300.
+        /// A vehicle also keeps to its side by replacing only that side's vehicles: AFV8 and HLT
+        /// variants and the ADATS go where Boscali's would, Soviet and Linebreaker ones where
+        /// Primeva's would.
         /// </summary>
         public static readonly Dictionary<string, string[]> StandsInFor = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase)
         {
@@ -28,27 +31,27 @@ namespace EqualizerMod
             ["Aryx_CRVL_1_Mortar"] = new[] { "LightTruck1_AT", "6x6_1_AT" },
             ["Aryx_HeavyCEV"] = new[] { "HLT-E" },
             ["Aryx_MC260_HLT-ML"] = new[] { "HLT-M" },
-            ["cwsp_Shilka"] = new[] { "SPAAG1", "SPAAG2" },
-            ["cwsp_Osa"] = new[] { "AFV8_SAM", "Linebreaker_SAM" },
-            ["cwsp_Strela10"] = new[] { "AFV8_SAM", "Linebreaker_SAM" },
-            ["cwsp_Adats"] = new[] { "AFV8_SAM", "Linebreaker_SAM" },
+            ["cwsp_Shilka"] = new[] { "SPAAG2" },
+            ["cwsp_Osa"] = new[] { "Linebreaker_SAM" },
+            ["cwsp_Strela10"] = new[] { "Linebreaker_SAM" },
+            ["cwsp_Adats"] = new[] { "AFV8_SAM" },
             ["cwsp_Buk"] = new[] { "RadarSAM1" },
-            ["JP_AFV8_NL98"] = new[] { "RadarSAM1" },
-            ["jp_afv8_rgm98"] = new[] { "HLT-MART", "Truck2-MLRS" },
-            ["JP_AFV8_SPG127"] = new[] { "HLT-MART", "Truck2-MLRS" },
-            ["jp_afv8_mrls60"] = new[] { "HLT-MART", "Truck2-MLRS" },
-            ["jp_afv8_mlrs_lr"] = new[] { "HLT-MART", "Truck2-MLRS" },
-            ["afv8_glcm75"] = new[] { "HLT-TBM", "Truck2-TBM" },
-            ["jp_afv8_gmc"] = new[] { "MBT", "MBT1" },
-            ["jp_afv8_dual30"] = new[] { "AFV8_IFV", "Linebreaker_IFV" },
-            ["jp_afv8_madgms"] = new[] { "AFV8_SAM", "Linebreaker_SAM" },
-            ["jp_linebreaker_sam_t"] = new[] { "AFV8_SAM", "Linebreaker_SAM" },
-            ["jp_afv8_lsv"] = new[] { "HLT-M", "Truck2-M" },
-            ["jp_afv8_recon"] = new[] { "LCV45", "Truck2-MRAP" },
-            ["jp_afv8_ew"] = new[] { "AFV8_APC", "Linebreaker_APC" },
-            ["jp_anvil_30"] = new[] { "SPAAG1", "SPAAG2" },
-            ["jp_anvil_twin57"] = new[] { "SPAAG1", "SPAAG2" },
-            ["jp_aerosentry_57_2"] = new[] { "SPAAG1", "SPAAG2" },
+            ["JP_AFV8_NL98"] = new[] { "AFV8_SAM" },
+            ["jp_afv8_rgm98"] = new[] { "HLT-MART" },
+            ["JP_AFV8_SPG127"] = new[] { "HLT-MART" },
+            ["jp_afv8_mrls60"] = new[] { "HLT-MART" },
+            ["jp_afv8_mlrs_lr"] = new[] { "HLT-MART" },
+            ["afv8_glcm75"] = new[] { "HLT-TBM" },
+            ["jp_afv8_gmc"] = new[] { "MBT" },
+            ["jp_afv8_dual30"] = new[] { "AFV8_IFV" },
+            ["jp_afv8_madgms"] = new[] { "AFV8_SAM" },
+            ["jp_linebreaker_sam_t"] = new[] { "Linebreaker_SAM" },
+            ["jp_afv8_lsv"] = new[] { "HLT-M" },
+            ["jp_afv8_recon"] = new[] { "LCV45" },
+            ["jp_afv8_ew"] = new[] { "AFV8_APC" },
+            ["jp_anvil_30"] = new[] { "SPAAG2" },
+            ["jp_anvil_twin57"] = new[] { "SPAAG2" },
+            ["jp_aerosentry_57_2"] = new[] { "SPAAG1" },
             ["jp_lcv25_aa23"] = new[] { "LightTruck1_AA" },
             ["jp_lcv25_radar"] = new[] { "LightTruck1_AA" },
             ["jp_lcv45_anvil57"] = new[] { "6x6_1_AA" },
@@ -58,7 +61,7 @@ namespace EqualizerMod
         /// <summary>Vehicles picked a quarter as often: strong ones, and support ones a side needs few of.</summary>
         private static readonly HashSet<string> Rare = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
-            "afv8_glcm75", "jp_afv8_ew", "jp_lcv25_radar"
+            "afv8_glcm75", "JP_AFV8_NL98", "jp_afv8_ew", "jp_lcv25_radar"
         };
 
         private const float RareWeight = 0.25f;
