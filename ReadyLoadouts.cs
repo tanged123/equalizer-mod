@@ -169,9 +169,10 @@ namespace EqualizerMod
         private static StandardLoadout Allowed(StandardLoadout ready, WeaponManager weapons, FactionHQ hq, Airbase airbase)
         {
             HardpointSet[] sets = weapons.hardpointSets;
-            if (ready.loadout == null || ready.loadout.mounts.Count != sets.Length) return null;
+            Loadout loadout = AiWeapons.Fitted(ready.loadout, weapons);
+            if (loadout == null) return null;
 
-            Loadout loadout = ready.loadout.Clone();
+            int before = Weapons(loadout, sets);
             for (int i = 0; i < sets.Length; i++)
             {
                 WeaponMount mount = loadout.mounts[i].WeaponMount;
@@ -184,7 +185,6 @@ namespace EqualizerMod
                 if (!allowed) loadout.mounts[i] = Loadout.Mount.Empty;
             }
 
-            int before = Weapons(ready.loadout, sets);
             if (before == 0 || Weapons(loadout, sets) * 2 < before) return null;
             return new StandardLoadout { Name = ready.Name, loadout = loadout, FuelRatio = ready.FuelRatio };
         }

@@ -94,7 +94,7 @@ namespace EqualizerMod
         /// </summary>
         private static StandardLoadout UsualLoadout(AircraftDefinition definition, WeaponManager weapons, FactionHQ hq)
         {
-            Loadout usual = definition.aircraftParameters.DefaultPlayerLoadout;
+            Loadout usual = Fitted(definition.aircraftParameters.DefaultPlayerLoadout, weapons);
             if (usual == null) return null;
 
             AiJob jobs = AiDeployment.JobsOf(definition);
@@ -110,6 +110,33 @@ namespace EqualizerMod
             };
             bool nuclear = usual.mounts.Any(m => m.WeaponMount?.info != null && m.WeaponMount.info.nuclear);
             return !nuclear && IsAcceptable(preset) && preset.AllowedByHQ(weapons, hq) ? preset : null;
+        }
+
+        /// <summary>
+        /// A copy with an entry for every station of the prefab, or null if it is made for other
+        /// stations. The game compares the two counts when the aircraft appears and swaps a
+        /// loadout that differs for the default one.
+        /// </summary>
+        internal static Loadout Fitted(Loadout loadout, WeaponManager weapons)
+        {
+            if (loadout == null) return null;
+            Loadout copy = loadout.Clone();
+            HardpointSet[] sets = weapons.hardpointSets;
+            if (copy.mounts.Count == sets.Count(s => !IsMenuStore(s)))
+            {
+                for (int i = 0; i < sets.Length; i++)
+                    if (IsMenuStore(sets[i])) copy.mounts.Insert(i, Loadout.Mount.Empty);
+            }
+            return copy.mounts.Count == sets.Length ? copy : null;
+        }
+
+        /// <summary>
+        /// Whether a station only holds the choices for a menu. The BG-280 Bastion's prefab has one
+        /// until a player has launched that aircraft, and its mod removes it from aircraft that spawn.
+        /// </summary>
+        private static bool IsMenuStore(HardpointSet set)
+        {
+            return set != null && set.name == "SHGT_ArmamentCatalog";
         }
 
         private static bool IsAcceptable(StandardLoadout preset)
@@ -152,7 +179,7 @@ namespace EqualizerMod
             Loadout loadout = new Loadout(Enumerable.Repeat(Loadout.Mount.Empty, sets.Length).ToList());
             for (int i = 0; i < sets.Length; i++)
             {
-                if (sets[i].BlockedByOtherHardpoint(loadout)) continue;
+                if (IsMenuStore(sets[i]) || sets[i].BlockedByOtherHardpoint(loadout)) continue;
                 bool blocksEarlier = false;
                 for (int j = 0; j < i; j++)
                     blocksEarlier |= loadout.mounts[j].MountType != MountType.Empty && sets[j].precludingHardpointSets.Contains((byte)i);
