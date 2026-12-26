@@ -102,7 +102,7 @@ namespace EqualizerMod
             Add(AiUse.Common, AiJob.Attack, "A10E_Thunderbolt");
             Add(AiUse.Common, AiJob.AttackHelo, "Aryx_LightHelicopter1", "OH58D_Kiowa", "AH31_Kukri", "BlueThunder");
             Add(AiUse.Common, AiJob.AttackHelo | AiJob.UtilityHelo, "SAH24_WildVepr", "AH16N_LittleOwl");
-            Add(AiUse.Common, AiJob.Bomber, "PB22Trident", "P5_Mako");
+            Add(AiUse.Common, AiJob.Bomber, "P5_Mako");
             Add(AiUse.Common, AiJob.Light | AiJob.Drone, "P_MiniDrone1");
 
             Add(AiUse.Rare, AiJob.Fighter, "Aryx_F22E_StrikeRaptor", "Aryx_Interceptor1", "NukeOps_Huntsmen", "P_Trisurface1", "Eroge_J36_Yulong",
@@ -111,7 +111,7 @@ namespace EqualizerMod
             Add(AiUse.Rare, AiJob.Fighter | AiJob.Attack, "JP_FS20_E");
             Add(AiUse.Rare, AiJob.Attack, "JP_AC75");
             Add(AiUse.Rare, AiJob.Attack | AiJob.Bomber, "A55BEvictor_Local");
-            Add(AiUse.Rare, AiJob.Bomber, "baanish_centurion", "B1B_Lancer", "jp_bg280_bomber");
+            Add(AiUse.Rare, AiJob.Bomber, "baanish_centurion", "B1B_Lancer", "PB22Trident", "jp_bg280_bomber");
             Add(AiUse.Rare, AiJob.Transport, "Aryx_CargoPlane1", "JP_KC75", "jp_superheavy_ground_test");
             Add(AiUse.Rare, AiJob.Support, "E9_Blackout", "EA36_AC8", "JP_EF20_G");
             Add(AiUse.Rare, AiJob.Light | AiJob.Drone, "kestrel");
@@ -120,6 +120,25 @@ namespace EqualizerMod
         private static void Add(AiUse use, AiJob jobs, params string[] keys)
         {
             foreach (string key in keys) Known[key] = new Entry { Use = use, Jobs = jobs };
+        }
+
+        /// <summary>Raise by one with every entry added to <see cref="ChangedDefaults"/>.</summary>
+        public const int DefaultsVersion = 1;
+
+        /// <summary>
+        /// Defaults that have changed, by the version that changed them. A settings file keeps the
+        /// old value otherwise, because BepInEx saves defaults like any other value.
+        /// </summary>
+        private static readonly (int Version, string Key, AiUse Old)[] ChangedDefaults =
+        {
+            (1, "PB22Trident", AiUse.Common)
+        };
+
+        /// <summary>Whether a saved value is only the old default, in a file last updated at the given version.</summary>
+        public static bool IsOutdatedDefault(string key, AiUse saved, int fileVersion)
+        {
+            return ChangedDefaults.Any(c => c.Version > fileVersion && c.Old == saved
+                && string.Equals(c.Key, key, StringComparison.OrdinalIgnoreCase));
         }
 
         /// <summary>The use suggested for an aircraft; one this mod has never heard of is judged by its price.</summary>
