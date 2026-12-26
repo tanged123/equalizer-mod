@@ -72,6 +72,9 @@ namespace EqualizerMod
             // Superplanes, flying lasers and joke content: left to aces and players.
             Add(AiUse.AceOnly, AiJob.Fighter, "ASFX_ShindenII", "CFA44_Nosferatu", "X02S_StrikeWyvern", "XFA27_Scarface",
                 "XFA33B_Fenrir", "ADF01_FALKEN", "ADFX02_Morgan", "ADA01B_Adler", "ADF11F_Raven", "ADF11F_WeaponUAV", "UFO");
+            // Not made for an AI launched from a hangar: the Vandal's own AI only flies it when a C-75 drops it, and
+            // the Submarine Pack's boats, which count as aircraft, get their AI crews from that mod.
+            Add(AiUse.AceOnly, AiJob.None, "qs46", "LVT_Leviathan", "LVT_Borei", "LVT_Ohio", "LVT_Columbia", "LVT_Belgorod");
             Add(AiUse.AceOnly, AiJob.Bomber, "baanish_praetor");
             Add(AiUse.AceOnly, AiJob.Support, "YAL1");
 
@@ -80,7 +83,8 @@ namespace EqualizerMod
             Add(AiUse.Common, AiJob.Light | AiJob.Attack, "SuperBuccaneerS1A_Local");
             Add(AiUse.Common, AiJob.Fighter, "Aryx_F16M_KingViper", "1509_palafighter1", "PALA_KR44_Revenant",
                 "F15EX_MTD", "F16XL", "MiG31B", "RafaleM_AC8", "Su33_FlankerD", "Su57_Felon");
-            Add(AiUse.Common, AiJob.AttackHelo, "Aryx_LightHelicopter1", "OH58D_Kiowa");
+            Add(AiUse.Common, AiJob.Attack, "A10E_Thunderbolt");
+            Add(AiUse.Common, AiJob.AttackHelo, "Aryx_LightHelicopter1", "OH58D_Kiowa", "AH31_Kukri");
             Add(AiUse.Common, AiJob.AttackHelo | AiJob.UtilityHelo, "SAH24_WildVepr", "AH16N_LittleOwl");
             Add(AiUse.Common, AiJob.Bomber, "PB22Trident", "P5_Mako");
             Add(AiUse.Common, AiJob.Light | AiJob.Drone, "P_MiniDrone1");
