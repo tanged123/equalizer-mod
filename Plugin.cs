@@ -8,7 +8,7 @@ using System.Linq;
 
 namespace EqualizerMod
 {
-    [BepInPlugin("com.equalizer.unified", "Equalizer Mod", "2.6.9")]
+    [BepInPlugin("com.equalizer.unified", "Equalizer Mod", "2.6.10")]
     public class EqualizerPlugin : BaseUnityPlugin
     {
         public static EqualizerPlugin Instance;
