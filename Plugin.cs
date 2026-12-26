@@ -8,7 +8,7 @@ using System.Linq;
 
 namespace EqualizerMod
 {
-    [BepInPlugin("com.equalizer.unified", "Equalizer Mod", "2.7.0")]
+    [BepInPlugin("com.equalizer.unified", "Equalizer Mod", "2.7.1")]
     public class EqualizerPlugin : BaseUnityPlugin
     {
         public static EqualizerPlugin Instance;
@@ -58,7 +58,7 @@ namespace EqualizerMod
 
             var harmony = new Harmony("com.equalizer.unified");
             harmony.PatchAll();
-            Logger.LogInfo("Equalizer Mod v2.7.0 loaded!");
+            Logger.LogInfo("Equalizer Mod v2.7.1 loaded!");
         }
 
         /// <summary>Call when every aircraft has its settings, so that the updates above don't run again.</summary>
@@ -477,14 +477,22 @@ namespace EqualizerMod
 
         private const int TopStockTier = 6;
 
+        // The game's own aircraft whose rank a balance mod may change, with the group they still lead.
+        private static readonly Dictionary<string, int> FixedStockTiers = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["FastBomber1"] = TopStockTier, // Alkyon AB-4
+            ["QuadVTOL1"] = 2               // VL-49 Tarantula
+        };
+
         /// <summary>
-        /// The group an aircraft's stock belongs to: its rank, except that the Alkyon AB-4 always
-        /// leads the top group and every higher rank joins it. A balance mod can then move the AB-4
-        /// down or put modded aircraft at rank 7 without leaving the top ones with nothing to follow.
+        /// The group an aircraft's stock belongs to: its rank, except that every rank above the top
+        /// group joins that one, and that the aircraft above keep the group of their original rank.
+        /// Otherwise a balance mod that moves one of them would leave the modded aircraft of its old
+        /// rank with less to follow, or none at all.
         /// </summary>
         public static int StockTier(AircraftDefinition ac)
         {
-            if (string.Equals(ac.jsonKey, "FastBomber1", StringComparison.OrdinalIgnoreCase)) return TopStockTier;
+            if (ac.jsonKey != null && FixedStockTiers.TryGetValue(ac.jsonKey, out int tier)) return tier;
             return Math.Min(ac.aircraftParameters.rankRequired, TopStockTier);
         }
 
