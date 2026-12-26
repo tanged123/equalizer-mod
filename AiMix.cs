@@ -88,6 +88,8 @@ namespace EqualizerMod
             Add(AiUse.AceOnly, AiJob.None, "qs46", "LVT_Leviathan", "LVT_Borei", "LVT_Ohio", "LVT_Columbia", "LVT_Belgorod");
             // The Ka-50 has flight physics of its own and no autopilot, so only a player can fly it.
             Add(AiUse.AceOnly, AiJob.None, "ka50_blackshark");
+            // Neither can the AI handle Project Wingman's Mk.1, a superplane that hovers and drives while its skids are out.
+            Add(AiUse.AceOnly, AiJob.None, "PWMK1");
             Add(AiUse.AceOnly, AiJob.Bomber, "baanish_praetor");
             Add(AiUse.AceOnly, AiJob.Support, "YAL1");
             Add(AiUse.AceOnly, AiJob.Transport, "C31F_Transport");
