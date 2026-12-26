@@ -269,6 +269,11 @@ namespace EqualizerMod
                 hq.ModifyUnitSupply(attempt.Pick, attempt.StockOffered - attempt.StockBefore);
         }
 
+        // A known submarine makes its hunters about as likely as a common type.
+        private const float HunterBoost = 4f;
+
+        private static bool IsSubmarineHunter(AircraftDefinition ac) => (JobsOf(ac) & AiJob.SubmarineHunter) != 0;
+
         private static AircraftDefinition StandInFor(AircraftDefinition slot, FactionHQ hq, FactionState state,
             float limit, HashSet<AircraftDefinition> launchable)
         {
@@ -295,8 +300,10 @@ namespace EqualizerMod
                 && CanLaunch(hq, ac, launchable)).ToList();
             if (Random.value >= AiMix.SwapChance(ModdedShare.Value, pool.Count)) return null;
 
+            bool submarine = pool.Any(IsSubmarineHunter) && ReadyLoadouts.KnowsEnemySubmarines(hq);
             List<float> weights = pool.Select(ac => AiMix.Weight(UseOf(ac), RareWeight.Value,
-                FlyingOf(ac), state.Recent.Contains(ac), state.Forming.ContainsKey(ac))).ToList();
+                FlyingOf(ac), state.Recent.Contains(ac), state.Forming.ContainsKey(ac))
+                * (submarine && IsSubmarineHunter(ac) ? HunterBoost : 1f)).ToList();
             int index = AiMix.Draw(weights, Random.value);
             return index < 0 ? null : pool[index];
         }
