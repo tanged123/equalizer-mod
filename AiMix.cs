@@ -138,6 +138,16 @@ namespace EqualizerMod
         }
 
         /// <summary>
+        /// Highest rank a modded stand-in may have. It rises through the mission, so the strong ones
+        /// arrive later. A stand-in may always match the rank of the aircraft it replaces.
+        /// </summary>
+        public static int RankLimit(int slotRank, float missionMinutes, int startRank, float minutesPerRank)
+        {
+            if (minutesPerRank <= 0f) return int.MaxValue;
+            return Math.Max(slotRank, startRank + (int)(Math.Max(0f, missionMinutes) / minutesPerRank));
+        }
+
+        /// <summary>
         /// Chance that a stocked aircraft is swapped for a modded one. With few modded
         /// alternatives the chance drops, so a single one does not crowd out the original.
         /// </summary>

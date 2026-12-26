@@ -8,7 +8,7 @@ using System.Linq;
 
 namespace EqualizerMod
 {
-    [BepInPlugin("com.equalizer.unified", "Equalizer Mod", "2.5.6")]
+    [BepInPlugin("com.equalizer.unified", "Equalizer Mod", "2.6.0")]
     public class EqualizerPlugin : BaseUnityPlugin
     {
         public static EqualizerPlugin Instance;
@@ -50,10 +50,11 @@ namespace EqualizerMod
             EnableSideSpawn = Config.Bind("Ground", "Enable Side Spawn", true, "If enabled, modded linked units will spawn to the side of the depot instead of the front door.");
 
             AiDeployment.BindConfig(Config);
+            GroundMix.BindConfig(Config);
 
             var harmony = new Harmony("com.equalizer.unified");
             harmony.PatchAll();
-            Logger.LogInfo("Equalizer Mod v2.5.6 loaded!");
+            Logger.LogInfo("Equalizer Mod v2.6.0 loaded!");
         }
 
         public bool IsAircraftAllowed(AircraftDefinition ac, FactionHQ hq)
@@ -94,9 +95,16 @@ namespace EqualizerMod
             if (EqualizerLogic.IsVanillaGround(vd)) return true;
 
             if (!GroundLinkedUnits.ContainsKey(key) || GroundLinkedUnits[key].Value == "None") return false;
+            return IsGroundSideAllowed(vd, hq);
+        }
 
-            int restriction = GroundRestrictions[key].Value;
-            if (restriction == 0) return true;
+        /// <summary>Whether the vehicle's "Restriction" setting lets this side have it.</summary>
+        public bool IsGroundSideAllowed(VehicleDefinition vd, FactionHQ hq)
+        {
+            if (vd == null || hq == null || hq.faction == null) return false;
+            if (!GroundRestrictions.TryGetValue(vd.jsonKey.ToLower(), out var setting) || setting.Value == 0) return true;
+
+            int restriction = setting.Value;
 
             string factionName = hq.faction.factionName.ToLower();
             if (restriction == 1 && (factionName.Contains("primeva") || factionName.Contains("pala"))) return false;
@@ -571,8 +579,8 @@ namespace EqualizerMod
                 {
                     if (!EqualizerPlugin.Instance.IsAircraftAllowed(modded, hq)) continue;
 
-                    if (hq.restrictedAircraft != null && hq.restrictedAircraft.Contains(modded.jsonKey))
-                        hq.restrictedAircraft.Remove(modded.jsonKey);
+                    // A mission that bans a modded aircraft by name means it.
+                    if (hq.restrictedAircraft != null && hq.restrictedAircraft.Contains(modded.jsonKey)) continue;
 
                     string modKey = modded.jsonKey.ToLower();
                     float multiplier = 1.0f;
@@ -641,8 +649,7 @@ namespace EqualizerMod
             {
                 if (!EqualizerPlugin.Instance.IsAircraftAllowed(modded, hq)) continue;
 
-                if (hq.restrictedAircraft != null && hq.restrictedAircraft.Contains(modded.jsonKey))
-                    hq.restrictedAircraft.Remove(modded.jsonKey);
+                if (hq.restrictedAircraft != null && hq.restrictedAircraft.Contains(modded.jsonKey)) continue;
 
                 string modKey = modded.jsonKey.ToLower();
                 float multiplier = 1.0f;
