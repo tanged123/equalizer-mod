@@ -93,7 +93,7 @@ namespace EqualizerMod
             Add(AiUse.AceOnly, AiJob.Transport, "C31F_Transport");
 
             Add(AiUse.Common, AiJob.Prop | AiJob.Light, "Aryx_PropAttacker1");
-            Add(AiUse.Common, AiJob.Light | AiJob.Fighter, "Aryx_LightFighter1", "JF17_Thunder", "MiG21K");
+            Add(AiUse.Common, AiJob.Light | AiJob.Fighter, "Aryx_LightFighter1", "JF17_Thunder", "MiG21K", "F4E_Phantom");
             Add(AiUse.Common, AiJob.Light | AiJob.Attack, "SuperBuccaneerS1A_Local");
             Add(AiUse.Common, AiJob.Fighter, "Aryx_F16M_KingViper", "1509_palafighter1", "PALA_KR44_Revenant",
                 "F15EX_MTD", "F15C_Eagle", "F16XL", "MiG31B", "RafaleM_AC8", "Su33_FlankerD", "Su57_Felon",
