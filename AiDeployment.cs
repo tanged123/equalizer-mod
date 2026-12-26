@@ -173,10 +173,10 @@ namespace EqualizerMod
         // themselves, and some do slow work on every call. Asking them about every aircraft at
         // every hangar froze the game for over ten seconds per launch, so the lists are read directly.
 
-        /// <summary>Whether a free hangar here lists the aircraft, without calling the methods other mods hook.</summary>
+        /// <summary>Whether a free hangar here lists and allows the aircraft, without calling the methods other mods hook.</summary>
         public static bool HasRoomFor(Airbase airbase, AircraftDefinition ac)
         {
-            return FreeHangars(airbase).Any(h => Array.IndexOf(HangarAircraft(h), ac) >= 0);
+            return FreeHangars(airbase).Any(h => Array.IndexOf(HangarAircraft(h), ac) >= 0 && AirfieldRules.Allows(h, ac));
         }
 
         private static IEnumerable<Hangar> FreeHangars(Airbase airbase)
@@ -185,6 +185,7 @@ namespace EqualizerMod
             return airbase.hangars.Where(h => h != null && HangarAircraft(h) != null && h.Available);
         }
 
+        /// <summary>Every type a free hangar lists. Not all of them may be allowed there; see <see cref="CanLaunch"/>.</summary>
         private static HashSet<AircraftDefinition> LaunchableTypes(FactionHQ hq)
         {
             PrepareHangars(hq, 2);
@@ -192,6 +193,12 @@ namespace EqualizerMod
             foreach (var entry in SortedAirbases(hq))
                 foreach (Hangar hangar in FreeHangars(entry.airbase)) types.UnionWith(HangarAircraft(hangar));
             return types;
+        }
+
+        /// <summary>Whether the side can launch this type right now. Check it last: it looks through the hangars.</summary>
+        private static bool CanLaunch(FactionHQ hq, AircraftDefinition ac, HashSet<AircraftDefinition> launchable)
+        {
+            return launchable.Contains(ac) && SortedAirbases(hq).Any(entry => HasRoomFor(entry.airbase, ac));
         }
 
         /// <summary>Lets the mods that add their aircraft on the first call do so, a few hangars at a time.</summary>
@@ -249,7 +256,7 @@ namespace EqualizerMod
                 && (EqualizerLogic.IsVanillaAircraft(ac) || state.MissionStock.Contains(ac))
                 && !EqualizerLogic.IsSegregatedAircraft(ac)
                 && UseOf(ac) != AiUse.AceOnly
-                && launchable.Contains(ac)).ToList();
+                && CanLaunch(hq, ac, launchable)).ToList();
             if (slots.Count == 0) return;
 
             attempt.Slot = slots[Random.Range(0, slots.Count)];
@@ -285,7 +292,7 @@ namespace EqualizerMod
                 && EqualizerPlugin.Instance.IsAircraftAllowed(ac, hq)
                 && !(hq.restrictedAircraft != null && hq.restrictedAircraft.Contains(ac.jsonKey))
                 && CanAiFly(ac)
-                && launchable.Contains(ac)).ToList();
+                && CanLaunch(hq, ac, launchable)).ToList();
             if (Random.value >= AiMix.SwapChance(ModdedShare.Value, pool.Count)) return null;
 
             List<float> weights = pool.Select(ac => AiMix.Weight(UseOf(ac), RareWeight.Value,
