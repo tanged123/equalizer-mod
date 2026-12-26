@@ -8,7 +8,7 @@ using System.Linq;
 
 namespace EqualizerMod
 {
-    [BepInPlugin("com.equalizer.unified", "Equalizer Mod", "2.5.5")]
+    [BepInPlugin("com.equalizer.unified", "Equalizer Mod", "2.5.6")]
     public class EqualizerPlugin : BaseUnityPlugin
     {
         public static EqualizerPlugin Instance;
@@ -53,7 +53,7 @@ namespace EqualizerMod
 
             var harmony = new Harmony("com.equalizer.unified");
             harmony.PatchAll();
-            Logger.LogInfo("Equalizer Mod v2.5.5 loaded!");
+            Logger.LogInfo("Equalizer Mod v2.5.6 loaded!");
         }
 
         public bool IsAircraftAllowed(AircraftDefinition ac, FactionHQ hq)
@@ -420,6 +420,8 @@ namespace EqualizerMod
         public static bool IsSegregatedAircraft(AircraftDefinition definition)
         {
             if (definition == null) return false;
+
+            if (definition.jsonKey != null && AiMix.HiddenVariants.Contains(definition.jsonKey)) return true;
 
             if (!string.IsNullOrEmpty(definition.jsonKey) && definition.jsonKey.StartsWith("kar_", System.StringComparison.OrdinalIgnoreCase))
                 return true;
