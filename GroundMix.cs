@@ -12,6 +12,9 @@ namespace EqualizerMod
     /// Factories, convoys and missions only ever stock vanilla vehicles, so without this no modded
     /// one is seen outside missions that place it. The vanilla vehicle's stock pays for the
     /// stand-in, so a side never gets more vehicles than the mission gives it.
+    /// Missions also hold back several of each type before a depot may send any out, and most
+    /// factories need far longer than a normal flight to get past that. So a stand-in drawn for a
+    /// vehicle fresh from a factory leaves the nearest free depot right away.
     /// </summary>
     public static class GroundMix
     {
@@ -85,7 +88,7 @@ namespace EqualizerMod
         public static void BindConfig(BepInEx.Configuration.ConfigFile config)
         {
             ModdedShare = config.Bind("Ground Mix", "Modded Share", 0.4f, new BepInEx.Configuration.ConfigDescription(
-                "Chance that a depot sends out a modded vehicle in place of a vanilla one that does the same work, where one is installed. 0 keeps depots vanilla.",
+                "Chance that a depot sends out a modded vehicle in place of a vanilla one that does the same work, where one is installed. Also the chance that a vehicle fresh from a factory is replaced and sent out right away. 0 keeps depots vanilla.",
                 new BepInEx.Configuration.AcceptableValueRange<float>(0f, 1f)));
         }
 
@@ -104,6 +107,29 @@ namespace EqualizerMod
             if (Random.value >= chance) return asked;
             int index = AiMix.Draw(weights, Random.value);
             return index < 0 ? asked : pool[index];
+        }
+
+        private static readonly AccessTools.FieldRef<FactionHQ, List<(VehicleDepot depot, float priority)>> DepotsRef =
+            AccessTools.FieldRefAccess<FactionHQ, List<(VehicleDepot depot, float priority)>>("depotSorted");
+
+        /// <summary>
+        /// Call when a factory has added a vehicle to a side's stock. Sends out a stand-in for it,
+        /// if one is drawn and a depot is free. Otherwise the vehicle stays in stock as usual.
+        /// </summary>
+        public static void FactoryBuilt(VehicleDefinition built, FactionHQ hq)
+        {
+            VehicleDefinition pick = Pick(built, hq);
+            if (pick == built) return;
+
+            // The game keeps this list sorted with the depots closest to the fighting first.
+            foreach ((VehicleDepot depot, float _) in DepotsRef(hq))
+            {
+                if (depot == null || depot.Disabled || !depot.TrySpawnVehicle(pick)) continue;
+                hq.ModifyUnitSupply(built, -1);
+                if (AiDeployment.LogLaunches.Value)
+                    EqualizerPlugin.Log.LogInfo($"Depot, {hq.faction?.factionName}: {pick.unitName} in place of {built.unitName}, fresh from the factory");
+                return;
+            }
         }
     }
 

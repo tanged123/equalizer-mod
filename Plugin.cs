@@ -8,7 +8,7 @@ using System.Linq;
 
 namespace EqualizerMod
 {
-    [BepInPlugin("com.equalizer.unified", "Equalizer Mod", "2.6.4")]
+    [BepInPlugin("com.equalizer.unified", "Equalizer Mod", "2.6.5")]
     public class EqualizerPlugin : BaseUnityPlugin
     {
         public static EqualizerPlugin Instance;
@@ -54,7 +54,7 @@ namespace EqualizerMod
 
             var harmony = new Harmony("com.equalizer.unified");
             harmony.PatchAll();
-            Logger.LogInfo("Equalizer Mod v2.6.4 loaded!");
+            Logger.LogInfo("Equalizer Mod v2.6.5 loaded!");
         }
 
         public bool IsAircraftAllowed(AircraftDefinition ac, FactionHQ hq)
@@ -265,9 +265,10 @@ namespace EqualizerMod
                     if (ProductionContext.Active) AiDeployment.RememberProduced(__instance, aircraftDefinition);
                     if (!AiDeployment.MissionSkipped()) EqualizerLogic.EqualizeAircraftProduction(__instance, aircraftDefinition, amount);
                 }
-                else if (unitDefinition is VehicleDefinition && ProductionContext.CurrentFactory != null)
+                else if (unitDefinition is VehicleDefinition vehicleDefinition && ProductionContext.CurrentFactory != null)
                 {
                     EqualizerLogic.HandleGroundProduction(ProductionContext.CurrentFactory);
+                    GroundMix.FactoryBuilt(vehicleDefinition, __instance);
                 }
             }
             finally
