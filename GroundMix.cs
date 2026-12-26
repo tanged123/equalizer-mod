@@ -17,7 +17,7 @@ namespace EqualizerMod
     {
         /// <summary>
         /// Modded vehicles and the vanilla ones they may replace, which do the same work. Left out on
-        /// purpose: nuclear and hypersonic launchers, and anything that only works as part of a
+        /// purpose: nuclear and hypersonic launchers, land superheavies, and anything that only works as part of a
         /// battery with its own radar or fire control, such as the Patriot and the S-300.
         /// </summary>
         public static readonly Dictionary<string, string[]> StandsInFor = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase)
@@ -32,8 +32,36 @@ namespace EqualizerMod
             ["cwsp_Osa"] = new[] { "AFV8_SAM", "Linebreaker_SAM" },
             ["cwsp_Strela10"] = new[] { "AFV8_SAM", "Linebreaker_SAM" },
             ["cwsp_Adats"] = new[] { "AFV8_SAM", "Linebreaker_SAM" },
-            ["cwsp_Buk"] = new[] { "RadarSAM1" }
+            ["cwsp_Buk"] = new[] { "RadarSAM1" },
+            ["JP_AFV8_NL98"] = new[] { "RadarSAM1" },
+            ["jp_afv8_rgm98"] = new[] { "HLT-MART", "Truck2-MLRS" },
+            ["JP_AFV8_SPG127"] = new[] { "HLT-MART", "Truck2-MLRS" },
+            ["jp_afv8_mrls60"] = new[] { "HLT-MART", "Truck2-MLRS" },
+            ["jp_afv8_mlrs_lr"] = new[] { "HLT-MART", "Truck2-MLRS" },
+            ["afv8_glcm75"] = new[] { "HLT-TBM", "Truck2-TBM" },
+            ["jp_afv8_gmc"] = new[] { "MBT", "MBT1" },
+            ["jp_afv8_dual30"] = new[] { "AFV8_IFV", "Linebreaker_IFV" },
+            ["jp_afv8_madgms"] = new[] { "AFV8_SAM", "Linebreaker_SAM" },
+            ["jp_linebreaker_sam_t"] = new[] { "AFV8_SAM", "Linebreaker_SAM" },
+            ["jp_afv8_lsv"] = new[] { "HLT-M", "Truck2-M" },
+            ["jp_afv8_recon"] = new[] { "LCV45", "Truck2-MRAP" },
+            ["jp_afv8_ew"] = new[] { "AFV8_APC", "Linebreaker_APC" },
+            ["jp_anvil_30"] = new[] { "SPAAG1", "SPAAG2" },
+            ["jp_anvil_twin57"] = new[] { "SPAAG1", "SPAAG2" },
+            ["jp_aerosentry_57_2"] = new[] { "SPAAG1", "SPAAG2" },
+            ["jp_lcv25_aa23"] = new[] { "LightTruck1_AA" },
+            ["jp_lcv25_radar"] = new[] { "LightTruck1_AA" },
+            ["jp_lcv45_anvil57"] = new[] { "6x6_1_AA" },
+            ["jp_lcv45_mmr_s3"] = new[] { "6x6_1_AA" }
         };
+
+        /// <summary>Vehicles picked a quarter as often: strong ones, and support ones a side needs few of.</summary>
+        private static readonly HashSet<string> Rare = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "afv8_glcm75", "jp_afv8_ew", "jp_lcv25_radar"
+        };
+
+        private const float RareWeight = 0.25f;
 
         public static BepInEx.Configuration.ConfigEntry<float> ModdedShare;
 
@@ -53,8 +81,12 @@ namespace EqualizerMod
                 .Select(entry => Encyclopedia.Lookup.TryGetValue(entry.Key, out UnitDefinition found) ? found as VehicleDefinition : null)
                 .Where(modded => modded != null && modded.unitPrefab != null && EqualizerPlugin.Instance.IsGroundSideAllowed(modded, hq))
                 .ToList();
-            if (Random.value >= AiMix.SwapChance(ModdedShare.Value, pool.Count)) return asked;
-            return pool[Random.Range(0, pool.Count)];
+            List<float> weights = pool.Select(modded => Rare.Contains(modded.jsonKey) ? RareWeight : 1f).ToList();
+            // With only a Rare stand-in on offer, the swap itself becomes rare.
+            float chance = AiMix.SwapChance(ModdedShare.Value, pool.Count) * Math.Min(1f, weights.Sum());
+            if (Random.value >= chance) return asked;
+            int index = AiMix.Draw(weights, Random.value);
+            return index < 0 ? asked : pool[index];
         }
     }
 
