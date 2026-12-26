@@ -61,16 +61,25 @@ namespace EqualizerMod
         }
 
         /// <summary>
-        /// The preset the AI should fly: the drawn one if it is fine, else another of the
-        /// aircraft's own, else one put together from what its pylons offer.
+        /// The preset the AI should fly. The game's own aircraft keep the one the game drew. Others
+        /// get a ready-made loadout for the job, else one of their mod's presets, else one put
+        /// together from what the pylons offer.
         /// </summary>
-        public static StandardLoadout Choose(StandardLoadout drawn, AircraftDefinition definition, FactionHQ hq, Airbase airbase)
+        /// <param name="job">The jobs of the stocked aircraft that this launch is for.</param>
+        public static StandardLoadout Choose(StandardLoadout drawn, AircraftDefinition definition, AiJob job, FactionHQ hq, Airbase airbase)
         {
             // The game's own aircraft may fly any of their presets, as long as no mod put a mega weapon in it.
             if (drawn?.loadout != null && EqualizerLogic.IsVanillaAircraft(definition) && !HasMega(drawn)) return drawn;
-            if (IsAcceptable(drawn)) return drawn;
+
+            // A transport's own presets carry the troops and cargo it is launched for.
+            bool carrier = (job & (AiJob.Transport | AiJob.UtilityHelo)) != 0;
+            if (carrier && IsAcceptable(drawn)) return drawn;
 
             WeaponManager weapons = definition.unitPrefab.GetComponent<Aircraft>().weaponManager;
+            StandardLoadout ready = ReadyLoadouts.Choose(definition, weapons, job, hq, airbase);
+            if (ready != null) return ready;
+
+            if (IsAcceptable(drawn)) return drawn;
             StandardLoadout[] presets = definition.aircraftParameters.StandardLoadouts ?? Array.Empty<StandardLoadout>();
             List<StandardLoadout> usable = presets
                 .Where(p => IsAcceptable(p) && !p.disabled && p.AllowedByHQ(weapons, hq))
@@ -116,19 +125,19 @@ namespace EqualizerMod
             return AiDeployment.BlockMega.Value && preset.loadout.mounts.Any(m => IsMega(m.WeaponMount));
         }
 
-        private static bool IsUseful(WeaponMount mount)
+        internal static bool IsUseful(WeaponMount mount)
         {
             if (mount.Troops || mount.radar) return true;
             WeaponInfo info = mount.info;
             return info != null && (info.jammer || info.troops || info.cargo || AirValue(info) > 0f || SurfaceValue(info) > 0f);
         }
 
-        private static float AirValue(WeaponInfo info)
+        internal static float AirValue(WeaponInfo info)
         {
             return info.effectiveness.antiAir;
         }
 
-        private static float SurfaceValue(WeaponInfo info)
+        internal static float SurfaceValue(WeaponInfo info)
         {
             return Mathf.Max(info.effectiveness.antiSurface, info.effectiveness.antiRadar);
         }
