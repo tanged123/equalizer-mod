@@ -139,6 +139,12 @@ namespace EqualizerMod
             return name != "Anti-ship" && name != "Submarine hunt" && name != "SEAD" || known.Value.Contains(name);
         }
 
+        /// <summary>Whether an enemy ship, other than a submarine, is on the faction's map.</summary>
+        public static bool KnowsEnemyShips(FactionHQ hq)
+        {
+            return KnownTargets(hq).Contains("Anti-ship");
+        }
+
         /// <summary>The specialised loadouts that the enemies on the faction's map give a reason for.</summary>
         private static HashSet<string> KnownTargets(FactionHQ hq)
         {

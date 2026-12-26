@@ -18,6 +18,9 @@ namespace EqualizerMod
     /// </summary>
     public static class GroundMix
     {
+        /// <summary>The BrahMos launcher, whose missiles only work against ships.</summary>
+        private const string ShipHunter = "TankPack_BrahMos";
+
         /// <summary>
         /// Modded vehicles and the vanilla ones they may replace, which do the same work. Left out on
         /// purpose: nuclear and hypersonic launchers, land superheavies, and anything that only works as part of a
@@ -58,7 +61,20 @@ namespace EqualizerMod
             ["jp_lcv25_aa23"] = new[] { "LightTruck1_AA" },
             ["jp_lcv25_radar"] = new[] { "LightTruck1_AA" },
             ["jp_lcv45_anvil57"] = new[] { "6x6_1_AA" },
-            ["jp_lcv45_mmr_s3"] = new[] { "6x6_1_AA" }
+            ["jp_lcv45_mmr_s3"] = new[] { "6x6_1_AA" },
+            ["TankPack_M1A2"] = new[] { "MBT" },
+            ["TankPack_Leopard1A5"] = new[] { "MBT" },
+            ["TankPack_Pereh"] = new[] { "HLT-MART" },
+            ["TankPack_VanguardDrones"] = new[] { "AFV8_SAM" },
+            ["TankPack_VanguardLaser"] = new[] { "AFV8_SAM" },
+            ["TankPack_T90M"] = new[] { "MBT1" },
+            ["TankPack_T72B3"] = new[] { "MBT1" },
+            ["TankPack_Railgun"] = new[] { "MBT1" },
+            ["TankPack_Behemoth"] = new[] { "MBT1" },
+            ["TankPack_TOS1A"] = new[] { "Truck2-MLRS" },
+            ["TankPack_Shahed"] = new[] { "Truck2-MLRS" },
+            [ShipHunter] = new[] { "Truck2-MLRS" },
+            ["TankPack_Gremlin"] = new[] { "UGV1_grenade", "LightTruck1_AT" }
         };
 
         /// <summary>The side a stand-in belongs to, where the vehicle it replaces is used by both.</summary>
@@ -78,10 +94,26 @@ namespace EqualizerMod
         /// <summary>Vehicles picked a quarter as often: strong ones, and support ones a side needs few of.</summary>
         private static readonly HashSet<string> Rare = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
-            "afv8_glcm75", "jp_afv8_ew", "jp_lcv25_radar"
+            "afv8_glcm75", "jp_afv8_ew", "jp_lcv25_radar",
+            "TankPack_VanguardLaser", "TankPack_Railgun", "TankPack_Behemoth", ShipHunter
         };
 
         private const float RareWeight = 0.25f;
+
+        /// <summary>Older tanks, picked more often at the start of a match and like any other later on.</summary>
+        private static readonly HashSet<string> Early = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "TankPack_Leopard1A5", "TankPack_T72B3"
+        };
+
+        private const float EarlyWeight = 3f;
+        private const float EarlyMinutes = 30f;
+
+        private static float WeightOf(string key, float missionMinutes)
+        {
+            if (Rare.Contains(key)) return RareWeight;
+            return Early.Contains(key) ? Mathf.Lerp(EarlyWeight, 1f, missionMinutes / EarlyMinutes) : 1f;
+        }
 
         public static BepInEx.Configuration.ConfigEntry<float> ModdedShare;
 
@@ -100,8 +132,11 @@ namespace EqualizerMod
                 .Where(entry => entry.Value.Contains(asked.jsonKey, StringComparer.OrdinalIgnoreCase) && OnItsSide(entry.Key, hq))
                 .Select(entry => Encyclopedia.Lookup.TryGetValue(entry.Key, out UnitDefinition found) ? found as VehicleDefinition : null)
                 .Where(modded => modded != null && modded.unitPrefab != null && EqualizerPlugin.Instance.IsGroundSideAllowed(modded, hq))
+                .Where(modded => modded.jsonKey != ShipHunter || ReadyLoadouts.KnowsEnemyShips(hq))
                 .ToList();
-            List<float> weights = pool.Select(modded => Rare.Contains(modded.jsonKey) ? RareWeight : 1f).ToList();
+            if (pool.Count == 0) return asked;
+            float minutes = NetworkSceneSingleton<MissionManager>.i.MissionTime / 60f;
+            List<float> weights = pool.Select(modded => WeightOf(modded.jsonKey, minutes)).ToList();
             // With only a Rare stand-in on offer, the swap itself becomes rare.
             float chance = AiMix.SwapChance(ModdedShare.Value, pool.Count) * Math.Min(1f, weights.Sum());
             if (Random.value >= chance) return asked;
