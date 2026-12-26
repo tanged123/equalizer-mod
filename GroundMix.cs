@@ -19,9 +19,9 @@ namespace EqualizerMod
         /// Modded vehicles and the vanilla ones they may replace, which do the same work. Left out on
         /// purpose: nuclear and hypersonic launchers, land superheavies, and anything that only works as part of a
         /// battery with its own radar or fire control, such as the Patriot and the S-300.
-        /// A vehicle also keeps to its side by replacing only that side's vehicles: AFV8 and HLT
-        /// variants and the ADATS go where Boscali's would, Soviet and Linebreaker ones where
-        /// Primeva's would.
+        /// Most vehicles keep to one side by replacing only vehicles that side has: the game gives
+        /// AFV8, HLT and MBT to Boscali, and Linebreaker, Truck2 and MBT1 to Primeva. For the ones
+        /// both sides have, see <see cref="OnlyFor"/>.
         /// </summary>
         public static readonly Dictionary<string, string[]> StandsInFor = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase)
         {
@@ -31,12 +31,12 @@ namespace EqualizerMod
             ["Aryx_CRVL_1_Mortar"] = new[] { "LightTruck1_AT", "6x6_1_AT" },
             ["Aryx_HeavyCEV"] = new[] { "HLT-E" },
             ["Aryx_MC260_HLT-ML"] = new[] { "HLT-M" },
-            ["cwsp_Shilka"] = new[] { "SPAAG2" },
+            ["cwsp_Shilka"] = new[] { "SPAAG1", "SPAAG2" },
             ["cwsp_Osa"] = new[] { "Linebreaker_SAM" },
             ["cwsp_Strela10"] = new[] { "Linebreaker_SAM" },
             ["cwsp_Adats"] = new[] { "AFV8_SAM" },
             ["cwsp_Buk"] = new[] { "RadarSAM1" },
-            ["JP_AFV8_NL98"] = new[] { "AFV8_SAM" },
+            ["JP_AFV8_NL98"] = new[] { "RadarSAM1" },
             ["jp_afv8_rgm98"] = new[] { "HLT-MART" },
             ["JP_AFV8_SPG127"] = new[] { "HLT-MART" },
             ["jp_afv8_mrls60"] = new[] { "HLT-MART" },
@@ -49,19 +49,33 @@ namespace EqualizerMod
             ["jp_afv8_lsv"] = new[] { "HLT-M" },
             ["jp_afv8_recon"] = new[] { "LCV45" },
             ["jp_afv8_ew"] = new[] { "AFV8_APC" },
-            ["jp_anvil_30"] = new[] { "SPAAG2" },
-            ["jp_anvil_twin57"] = new[] { "SPAAG2" },
-            ["jp_aerosentry_57_2"] = new[] { "SPAAG1" },
+            ["jp_anvil_30"] = new[] { "SPAAG1", "SPAAG2" },
+            ["jp_anvil_twin57"] = new[] { "SPAAG1", "SPAAG2" },
+            ["jp_aerosentry_57_2"] = new[] { "SPAAG1", "SPAAG2" },
             ["jp_lcv25_aa23"] = new[] { "LightTruck1_AA" },
             ["jp_lcv25_radar"] = new[] { "LightTruck1_AA" },
             ["jp_lcv45_anvil57"] = new[] { "6x6_1_AA" },
             ["jp_lcv45_mmr_s3"] = new[] { "6x6_1_AA" }
         };
 
+        /// <summary>The side a stand-in belongs to, where the vehicle it replaces is used by both.</summary>
+        private static readonly Dictionary<string, string> OnlyFor = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["cwsp_Shilka"] = "Primeva",
+            ["cwsp_Buk"] = "Primeva",
+            ["JP_AFV8_NL98"] = "Boscali"
+        };
+
+        private static bool OnItsSide(string key, FactionHQ hq)
+        {
+            return !OnlyFor.TryGetValue(key, out string side)
+                || string.Equals(hq.faction?.factionName, side, StringComparison.OrdinalIgnoreCase);
+        }
+
         /// <summary>Vehicles picked a quarter as often: strong ones, and support ones a side needs few of.</summary>
         private static readonly HashSet<string> Rare = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
-            "afv8_glcm75", "JP_AFV8_NL98", "jp_afv8_ew", "jp_lcv25_radar"
+            "afv8_glcm75", "jp_afv8_ew", "jp_lcv25_radar"
         };
 
         private const float RareWeight = 0.25f;
@@ -80,7 +94,7 @@ namespace EqualizerMod
         {
             if (asked == null || hq == null || AiDeployment.MissionSkipped()) return asked;
             List<VehicleDefinition> pool = StandsInFor
-                .Where(entry => entry.Value.Contains(asked.jsonKey, StringComparer.OrdinalIgnoreCase))
+                .Where(entry => entry.Value.Contains(asked.jsonKey, StringComparer.OrdinalIgnoreCase) && OnItsSide(entry.Key, hq))
                 .Select(entry => Encyclopedia.Lookup.TryGetValue(entry.Key, out UnitDefinition found) ? found as VehicleDefinition : null)
                 .Where(modded => modded != null && modded.unitPrefab != null && EqualizerPlugin.Instance.IsGroundSideAllowed(modded, hq))
                 .ToList();
