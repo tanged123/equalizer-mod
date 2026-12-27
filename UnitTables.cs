@@ -27,6 +27,7 @@ namespace EqualizerMod
             ["AH31_Kukri"] = (AiUse.Common, AiJob.AttackHelo),
             ["BlueThunder"] = (AiUse.Common, AiJob.AttackHelo),
             ["SAH24_WildVepr"] = (AiUse.Common, AiJob.AttackHelo | AiJob.UtilityHelo),
+            ["BS_RH68Sparrowhawk"] = (AiUse.Rare, AiJob.AttackHelo),
             ["ka50_blackshark"] = (AiUse.AceOnly, AiJob.None),
             ["UT_Angler"] = (AiUse.Rare, AiJob.UtilityHelo | AiJob.SubmarineHunter),
             ["QuadVTOL1"] = (AiUse.Common, AiJob.Transport),
