@@ -104,6 +104,7 @@ namespace EqualizerMod
             ["ADFX02_Morgan"] = (AiUse.AceOnly, AiJob.Fighter),
             ["ADF11F_Raven"] = (AiUse.AceOnly, AiJob.Fighter),
             ["XFA33B_Fenrir"] = (AiUse.AceOnly, AiJob.Fighter),
+            ["MY_FR88_Peregrine"] = (AiUse.AceOnly, AiJob.Fighter),
             ["PWMK1"] = (AiUse.AceOnly, AiJob.None),
             ["ADF11F_WeaponUAV"] = (AiUse.AceOnly, AiJob.Fighter),
             ["LVT_Belgorod"] = (AiUse.AceOnly, AiJob.None),
