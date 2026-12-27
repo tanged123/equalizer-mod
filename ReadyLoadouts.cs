@@ -81,7 +81,6 @@ namespace EqualizerMod
     public static class ReadyLoadouts
     {
         private static readonly StandardLoadout[] None = Array.Empty<StandardLoadout>();
-        private static readonly HashSet<string> UndertowBoats = new HashSet<string> { "UT_Murmur", "UT_Scylla", "UT_Warden", "UT_Maelstrom", "UT_K99B" };
         private const float SubmarineContactAge = 600f;
         private static bool _looked;
         private static Func<AircraftDefinition, StandardLoadout[]> _for;
@@ -174,7 +173,7 @@ namespace EqualizerMod
         /// <summary>To the game, the boats of the Submarine Pack ("LVT_...") are aircraft and those of Undertow are ships.</summary>
         public static bool IsSubmarine(string key)
         {
-            return key != null && (key.StartsWith("LVT_", StringComparison.Ordinal) || UndertowBoats.Contains(key));
+            return key != null && UnitTables.Submarines.Contains(key);
         }
 
         /// <summary>
