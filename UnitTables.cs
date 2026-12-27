@@ -56,6 +56,7 @@ namespace EqualizerMod
             ["JP_FS20_E"] = (AiUse.Rare, AiJob.Fighter | AiJob.Attack),
             ["JP_EF20_G"] = (AiUse.Rare, AiJob.Support),
             ["P_Trisurface1"] = (AiUse.Rare, AiJob.Fighter),
+            ["JP_FQ20_AN"] = (AiUse.AceOnly, AiJob.None),
             ["kestrel"] = (AiUse.Rare, AiJob.Light | AiJob.Drone),
             ["P220Primrose"] = (AiUse.Rare, AiJob.Support),
             ["Su57_Felon"] = (AiUse.Common, AiJob.Fighter),
