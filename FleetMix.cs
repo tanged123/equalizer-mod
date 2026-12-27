@@ -63,6 +63,15 @@ namespace EqualizerMod
             "P1112_Aigaion", "P1113_Kottos", "P1114_Gyges", "1509_Battleship1_N", "UT_K99B"
         };
 
+        /// <summary>
+        /// The superweapons that leave a dock like any other ship. The flying fleet does not: it needs a mission that
+        /// puts it in the air.
+        /// </summary>
+        private static readonly HashSet<string> SuperFromDock = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "1509_Battleship1_N", "UT_K99B"
+        };
+
         /// <summary>Ships that do nothing for a fleet without a crew to run them: a supply ship and an unmanned boat.</summary>
         private static readonly HashSet<string> NotForFleets = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
@@ -97,6 +106,12 @@ namespace EqualizerMod
         public static bool IsSuper(ShipDefinition ship)
         {
             return ship != null && Super.Contains(ship.jsonKey);
+        }
+
+        /// <summary>A superweapon that a commander may earn late in a match, because a dock can launch it.</summary>
+        public static bool IsSuperFromDock(ShipDefinition ship)
+        {
+            return ship != null && SuperFromDock.Contains(ship.jsonKey);
         }
 
         public static bool IsSubmarineHunter(ShipDefinition ship)
