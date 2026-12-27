@@ -8,7 +8,7 @@ using System.Linq;
 
 namespace EqualizerMod
 {
-    [BepInPlugin("com.equalizer.unified", "Equalizer Mod", "2.7.10")]
+    [BepInPlugin("com.equalizer.unified", "Equalizer Mod", "2.7.11")]
     public class EqualizerPlugin : BaseUnityPlugin
     {
         public static EqualizerPlugin Instance;
@@ -58,7 +58,7 @@ namespace EqualizerMod
 
             var harmony = new Harmony("com.equalizer.unified");
             harmony.PatchAll();
-            Logger.LogInfo("Equalizer Mod v2.7.10 loaded!");
+            Logger.LogInfo("Equalizer Mod v2.7.11 loaded!");
         }
 
         /// <summary>Call when every aircraft has its settings, so that the updates above don't run again.</summary>

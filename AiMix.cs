@@ -80,11 +80,19 @@ namespace EqualizerMod
             "JP_C75V", "JP_C75S", "JP_KC75T"
         };
 
+        private static readonly string[] SuperFighters =
+        {
+            "ASFX_ShindenII", "CFA44_Nosferatu", "X02S_StrikeWyvern", "XFA27_Scarface", "XFA33B_Fenrir",
+            "ADF01_FALKEN", "ADFX02_Morgan", "ADA01B_Adler", "ADF11F_Raven"
+        };
+
+        private static readonly string[] SuperBombers = { "baanish_praetor" };
+
         static AiMix()
         {
             // Superplanes, flying lasers and joke content: left to aces and players.
-            Add(AiUse.AceOnly, AiJob.Fighter, "ASFX_ShindenII", "CFA44_Nosferatu", "X02S_StrikeWyvern", "XFA27_Scarface",
-                "XFA33B_Fenrir", "ADF01_FALKEN", "ADFX02_Morgan", "ADA01B_Adler", "ADF11F_Raven", "ADF11F_WeaponUAV", "UFO");
+            Add(AiUse.AceOnly, AiJob.Fighter, SuperFighters);
+            Add(AiUse.AceOnly, AiJob.Fighter, "ADF11F_WeaponUAV", "UFO");
             // Not made for an AI launched from a hangar: the Vandal's own AI only flies it when a C-75 drops it, and
             // the Submarine Pack's boats, which count as aircraft, get their AI crews from that mod.
             Add(AiUse.AceOnly, AiJob.None, "qs46", "LVT_Leviathan", "LVT_Borei", "LVT_Ohio", "LVT_Columbia", "LVT_Belgorod");
@@ -92,7 +100,7 @@ namespace EqualizerMod
             Add(AiUse.AceOnly, AiJob.None, "ka50_blackshark");
             // Neither can the AI handle Project Wingman's Mk.1, a superplane that hovers and drives while its skids are out.
             Add(AiUse.AceOnly, AiJob.None, "PWMK1");
-            Add(AiUse.AceOnly, AiJob.Bomber, "baanish_praetor");
+            Add(AiUse.AceOnly, AiJob.Bomber, SuperBombers);
             Add(AiUse.AceOnly, AiJob.Support, "YAL1");
             Add(AiUse.AceOnly, AiJob.Transport, "C31F_Transport");
 
@@ -126,6 +134,17 @@ namespace EqualizerMod
         private static void Add(AiUse use, AiJob jobs, params string[] keys)
         {
             foreach (string key in keys) Known[key] = new Entry { Use = use, Jobs = jobs };
+        }
+
+        /// <summary>
+        /// A superplane that an AI pilot can fly from a hangar. Ordinary AI never gets one; a mod whose commanders
+        /// have to earn them, by research for example, can ask here which ones there are.
+        /// </summary>
+        public static bool IsSuperplane(string key)
+        {
+            return key != null
+                && (SuperFighters.Contains(key, StringComparer.OrdinalIgnoreCase)
+                    || SuperBombers.Contains(key, StringComparer.OrdinalIgnoreCase));
         }
 
         /// <summary>Raise by one with every entry added to <see cref="ChangedDefaults"/>.</summary>
