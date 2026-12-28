@@ -42,7 +42,7 @@ namespace EqualizerMod
             WeaponInfo info = mount.info;
             if (VanillaWeapons.Contains(info.name)) return false;
             if (info.nuclear || info.strategic) return true;
-            if (info.costPerRound >= AiDeployment.MegaCost.Value) return true;
+            if (info.costPerRound >= AiDeployment.MegaCost.Value && !IsOwnDrone(mount)) return true;
             if (info.blastDamage >= AiDeployment.MegaBlast.Value) return true;
 
             string source = AiDeployment.MegaNames.Value ?? "";
@@ -53,6 +53,16 @@ namespace EqualizerMod
             }
             return _names.Any(n => Has(info.name, n) || Has(info.weaponName, n) || Has(info.shortName, n)
                                    || Has(mount.name, n) || Has(mount.mountName, n));
+        }
+
+        /// <summary>
+        /// The game's own drone with weapons of a mod's choice (the C-75 Mothership's classes). Its price is a whole
+        /// aircraft's, which says nothing about how strong its weapons are.
+        /// </summary>
+        private static bool IsOwnDrone(WeaponMount mount)
+        {
+            MountedUnit carried = mount.prefab != null ? mount.prefab.GetComponentInChildren<MountedUnit>(true) : null;
+            return carried != null && carried.definition != null && carried.definition.jsonKey == "UCAV1";
         }
 
         private static bool Has(string text, string part)
