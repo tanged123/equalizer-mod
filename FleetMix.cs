@@ -21,6 +21,7 @@ namespace EqualizerMod
             if (ship == null || hq == null || IsSuper(ship) || UnitTables.UselessShips.Contains(ship.jsonKey)) return 0f;
             if (UnitTables.ShipSide.TryGetValue(ship.jsonKey, out string side)
                 && !string.Equals(hq.faction?.factionName, side, StringComparison.OrdinalIgnoreCase)) return 0f;
+            if (!FactionArsenals.Allows(ship, hq)) return 0f;
             return UnitTables.RareShips.Contains(ship.jsonKey) ? RareWeight : 1f;
         }
 

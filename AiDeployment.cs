@@ -51,6 +51,8 @@ namespace EqualizerMod
             public readonly Queue<AircraftDefinition> Recent = new Queue<AircraftDefinition>();
             /// <summary>Rare types with a squadron on its way, and how many of it have been launched.</summary>
             public readonly Dictionary<AircraftDefinition, int> Forming = new Dictionary<AircraftDefinition, int>();
+            /// <summary>Said once in the log: with faction arsenals, no aircraft of this side could be launched.</summary>
+            public bool NothingToLaunch;
         }
 
         private static readonly Dictionary<FactionHQ, FactionState> States = new Dictionary<FactionHQ, FactionState>();
@@ -112,7 +114,11 @@ namespace EqualizerMod
 
         public static bool MissionSkipped()
         {
-            string mission = MissionManager.CurrentMission?.Name;
+            return IsSkipped(MissionManager.CurrentMission?.Name);
+        }
+
+        public static bool IsSkipped(string mission)
+        {
             if (string.IsNullOrEmpty(mission) || string.IsNullOrEmpty(SkipMissions.Value)) return false;
             return SkipMissions.Value.Split(',').Any(n => string.Equals(n.Trim(), mission, StringComparison.OrdinalIgnoreCase));
         }
@@ -260,7 +266,9 @@ namespace EqualizerMod
             if (slots.Count == 0) return;
 
             attempt.Slot = slots[Random.Range(0, slots.Count)];
-            attempt.Pick = StandInFor(attempt.Slot, hq, state, limit, launchable) ?? attempt.Slot;
+            if (FactionArsenals.Allows(attempt.Slot, hq))
+                attempt.Pick = StandInFor(attempt.Slot, hq, state, limit, launchable) ?? attempt.Slot;
+            else if (!ReplaceFromArsenal(attempt, slots, state, limit, launchable)) return;
 
             // The game only launches types it has in stock: lend it one until the attempt ends.
             attempt.StockBefore = hq.GetUnitSupply(attempt.Pick);
@@ -274,10 +282,41 @@ namespace EqualizerMod
 
         private static bool IsSubmarineHunter(AircraftDefinition ac) => (JobsOf(ac) & AiJob.SubmarineHunter) != 0;
 
-        private static AircraftDefinition StandInFor(AircraftDefinition slot, FactionHQ hq, FactionState state,
+        /// <summary>
+        /// Picks an aircraft of the side's own arsenal for a stocked one of the other side: one with the same job, or one
+        /// for another stocked aircraft, or as a last resort one with any job. False if the side can launch none.
+        /// </summary>
+        private static bool ReplaceFromArsenal(Attempt attempt, List<AircraftDefinition> slots, FactionState state,
             float limit, HashSet<AircraftDefinition> launchable)
         {
-            AiJob jobs = JobsOf(slot);
+            FactionHQ hq = attempt.HQ;
+            List<AircraftDefinition> order = slots.Where(ac => ac != attempt.Slot).OrderBy(_ => Random.value).Prepend(attempt.Slot).ToList();
+            foreach (bool anyJob in new[] { false, true })
+            {
+                foreach (AircraftDefinition slot in order)
+                {
+                    AircraftDefinition pick = !anyJob && FactionArsenals.Allows(slot, hq) ? slot
+                        : StandInFor(slot, hq, state, limit, launchable, required: true, anyJob);
+                    if (pick == null) continue;
+                    attempt.Slot = slot;
+                    attempt.Pick = pick;
+                    return true;
+                }
+            }
+            if (!state.NothingToLaunch)
+                EqualizerPlugin.Log.LogWarning($"Faction arsenals: {hq.faction?.factionName} has no aircraft of its own that its bases can launch now");
+            state.NothingToLaunch = true;
+            return false;
+        }
+
+        /// <summary>
+        /// An aircraft to launch in place of the stocked one, or null for the stocked one itself. When one is
+        /// <paramref name="required"/>, the game's own aircraft are on offer too, and null means that there is none.
+        /// </summary>
+        private static AircraftDefinition StandInFor(AircraftDefinition slot, FactionHQ hq, FactionState state,
+            float limit, HashSet<AircraftDefinition> launchable, bool required = false, bool anyJob = false)
+        {
+            AiJob jobs = anyJob ? ~AiJob.None : JobsOf(slot);
             List<Aircraft> flying = ActiveAircraft(hq);
             int FlyingOf(AircraftDefinition ac) => flying.Count(a => a != null && a.definition == ac);
             int rareFlying = flying.Count(a => a != null && a.definition != null && UseOf(a.definition) == AiUse.Rare);
@@ -288,17 +327,28 @@ namespace EqualizerMod
 
             int rankLimit = AiMix.RankLimit(RankOf(slot), NetworkSceneSingleton<MissionManager>.i.MissionTime / 60f, StartRank.Value, MinutesPerRank.Value);
 
-            List<AircraftDefinition> pool = Encyclopedia.i.aircraft.Where(ac => ac != null && ac != slot
-                && !EqualizerLogic.IsVanillaAircraft(ac)
-                && RankOf(ac) <= rankLimit
+            List<AircraftDefinition> Pool(int highestRank) => Encyclopedia.i.aircraft.Where(ac => ac != null && ac != slot
+                && (required || !EqualizerLogic.IsVanillaAircraft(ac))
+                && RankOf(ac) <= highestRank
                 && (JobsOf(ac) & jobs) != 0
                 && UseOf(ac) != AiUse.AceOnly
                 && (UseOf(ac) != AiUse.Rare || RareFits(ac))
-                && EqualizerPlugin.Instance.IsAircraftAllowed(ac, hq)
+                && FactionArsenals.Allows(ac, hq)
+                && (EqualizerLogic.IsVanillaAircraft(ac) || EqualizerPlugin.Instance.IsAircraftAllowed(ac, hq))
                 && !(hq.restrictedAircraft != null && hq.restrictedAircraft.Contains(ac.jsonKey))
                 && CanAiFly(ac)
                 && CanLaunch(hq, ac, launchable)).ToList();
-            if (Random.value >= AiMix.SwapChance(ModdedShare.Value, pool.Count)) return null;
+
+            List<AircraftDefinition> pool = Pool(rankLimit);
+            if (required)
+            {
+                if (pool.Count == 0) pool = Pool(int.MaxValue);
+                // The game's own and modded aircraft share the launches as they do for a stocked aircraft of this side.
+                List<AircraftDefinition> modded = pool.Where(ac => !EqualizerLogic.IsVanillaAircraft(ac)).ToList();
+                if (modded.Count > 0 && modded.Count < pool.Count)
+                    pool = Random.value < AiMix.SwapChance(ModdedShare.Value, modded.Count) ? modded : pool.Except(modded).ToList();
+            }
+            else if (Random.value >= AiMix.SwapChance(ModdedShare.Value, pool.Count)) return null;
 
             bool submarine = pool.Any(IsSubmarineHunter) && ReadyLoadouts.KnowsEnemySubmarines(hq);
             List<float> weights = pool.Select(ac => AiMix.Weight(UseOf(ac), RareWeight.Value,
