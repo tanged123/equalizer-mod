@@ -208,6 +208,7 @@ namespace EqualizerMod
             ["cwsp_Buk"] = new[] { "RadarSAM1" },
             ["cwsp_Adats"] = new[] { "AFV8_SAM" },
             ["cwsp_Shilka"] = new[] { "SPAAG1", "SPAAG2" },
+            ["baanish_hlt_flak155"] = new[] { "SPAAG2" },
         };
 
         /// <summary>The side a vehicle belongs to, where the one it replaces is used by both.</summary>
@@ -231,6 +232,7 @@ namespace EqualizerMod
             "jp_afv8_ew",
             "afv8_glcm75",
             "jp_lcv25_radar",
+            "baanish_hlt_flak155",
         };
 
         /// <summary>Older vehicles, for the start of a match.</summary>
