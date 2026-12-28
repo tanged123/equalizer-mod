@@ -8,7 +8,7 @@ using System.Linq;
 
 namespace EqualizerMod
 {
-    [BepInPlugin("com.equalizer.unified", "Equalizer Mod", "2.7.25")]
+    [BepInPlugin("com.equalizer.unified", "Equalizer Mod", "2.7.26")]
     public class EqualizerPlugin : BaseUnityPlugin
     {
         public static EqualizerPlugin Instance;
@@ -58,7 +58,7 @@ namespace EqualizerMod
 
             var harmony = new Harmony("com.equalizer.unified");
             harmony.PatchAll();
-            Logger.LogInfo("Equalizer Mod v2.7.25 loaded!");
+            Logger.LogInfo("Equalizer Mod v2.7.26 loaded!");
         }
 
         /// <summary>Call when every aircraft has its settings, so that the updates above don't run again.</summary>
@@ -70,6 +70,7 @@ namespace EqualizerMod
         public bool IsAircraftAllowed(AircraftDefinition ac, FactionHQ hq)
         {
             if (ac == null || hq == null || hq.faction == null) return false;
+            if (!FactionArsenals.Allows(ac, hq)) return false;
             string key = ac.jsonKey.ToLower();
 
             if (!AircraftToggles.ContainsKey(key))
@@ -112,6 +113,7 @@ namespace EqualizerMod
         public bool IsGroundSideAllowed(VehicleDefinition vd, FactionHQ hq)
         {
             if (vd == null || hq == null || hq.faction == null) return false;
+            if (!FactionArsenals.Allows(vd, hq)) return false;
             if (!GroundRestrictions.TryGetValue(vd.jsonKey.ToLower(), out var setting) || setting.Value == 0) return true;
 
             int restriction = setting.Value;
@@ -188,6 +190,7 @@ namespace EqualizerMod
         {
             if (EqualizerPlugin.EqualizeEnabled != null && !EqualizerPlugin.EqualizeEnabled.Value) return;
             AiDeployment.RememberMissionStock(__instance);
+            FactionArsenals.CloseHangars(__instance);
             if (!AiDeployment.MissionSkipped()) EqualizerLogic.EqualizeAircraftInventory(__instance);
             EqualizerLogic.EqualizeGroundInventory(__instance);
         }

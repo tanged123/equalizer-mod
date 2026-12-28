@@ -67,6 +67,7 @@ namespace EqualizerMod
         public static float ShareOf(VehicleDefinition vehicle, FactionHQ hq)
         {
             if (vehicle == null || hq == null) return 0f;
+            if (!FactionArsenals.Allows(vehicle, hq)) return 0f;
             if (EqualizerLogic.IsVanillaGround(vehicle)) return 1f;
             if (!StandsInFor.TryGetValue(vehicle.jsonKey, out string[] replaced)
                 || !replaced.Any(vanilla => IsUsedBy(vanilla, hq.faction?.factionName))
@@ -87,10 +88,14 @@ namespace EqualizerMod
             return true;
         }
 
-        /// <summary>The vehicle to send out: a modded stand-in, or the one the depot was asked for.</summary>
+        /// <summary>
+        /// The vehicle to send out: a modded stand-in, or the one the depot was asked for. With faction arsenals, a
+        /// vehicle of the other side first becomes this side's own of that kind.
+        /// </summary>
         public static VehicleDefinition Pick(VehicleDefinition asked, FactionHQ hq)
         {
             if (asked == null || hq == null || AiDeployment.MissionSkipped()) return asked;
+            asked = FactionArsenals.OwnVehicle(asked, hq);
             List<VehicleDefinition> pool = StandsInFor
                 .Where(entry => entry.Value.Contains(asked.jsonKey, StringComparer.OrdinalIgnoreCase) && OnItsSide(entry.Key, hq))
                 .Select(entry => Encyclopedia.Lookup.TryGetValue(entry.Key, out UnitDefinition found) ? found as VehicleDefinition : null)
@@ -117,7 +122,7 @@ namespace EqualizerMod
         public static void FactoryBuilt(VehicleDefinition built, FactionHQ hq)
         {
             VehicleDefinition pick = Pick(built, hq);
-            if (pick == built) return;
+            if (pick == FactionArsenals.OwnVehicle(built, hq)) return;
 
             // The game keeps this list sorted with the depots closest to the fighting first.
             foreach ((VehicleDepot depot, float _) in DepotsRef(hq))
