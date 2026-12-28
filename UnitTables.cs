@@ -37,6 +37,7 @@ namespace EqualizerMod
             ["CAS1"] = (AiUse.Common, AiJob.Attack),
             ["A10E_Thunderbolt"] = (AiUse.Common, AiJob.Attack),
             ["Su25_Frogfoot"] = (AiUse.Common, AiJob.Attack),
+            ["BS_FS9BLawin"] = (AiUse.Rare, AiJob.Attack),
             ["SuperBuccaneerS1A_Local"] = (AiUse.Common, AiJob.Light | AiJob.Attack),
             ["JF17_Thunder"] = (AiUse.Common, AiJob.Light | AiJob.Fighter),
             ["MiG21K"] = (AiUse.Common, AiJob.Light | AiJob.Fighter),
