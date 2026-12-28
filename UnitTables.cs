@@ -62,6 +62,7 @@ namespace EqualizerMod
             ["P220Primrose"] = (AiUse.Rare, AiJob.Support),
             ["Su57_Felon"] = (AiUse.Common, AiJob.Fighter),
             ["Multirole1"] = (AiUse.Common, AiJob.Fighter),
+            ["BS_KR37Rosomakha"] = (AiUse.Rare, AiJob.Fighter),
             ["JP_KR67_B"] = (AiUse.Common, AiJob.Fighter),
             ["JP_KRB67_A"] = (AiUse.Common, AiJob.Fighter | AiJob.Attack),
             ["JP_KR67_X2"] = (AiUse.Rare, AiJob.Fighter),
