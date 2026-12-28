@@ -99,6 +99,7 @@ namespace EqualizerMod
             ["JP_AC75"] = (AiUse.Rare, AiJob.Attack),
             ["C31F_Transport"] = (AiUse.AceOnly, AiJob.Transport),
             ["HeavyLiftTandem1"] = (AiUse.Rare, AiJob.Transport),
+            ["JP_B75"] = (AiUse.Rare, AiJob.Bomber),
             ["jp_bg280_bomber"] = (AiUse.Rare, AiJob.Bomber),
             ["jp_superheavy_ground_test"] = (AiUse.Rare, AiJob.Transport),
             ["UFO"] = (AiUse.AceOnly, AiJob.Fighter),
