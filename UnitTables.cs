@@ -89,6 +89,7 @@ namespace EqualizerMod
             ["EA36_AC8"] = (AiUse.Rare, AiJob.Support),
             ["E9_Blackout"] = (AiUse.Rare, AiJob.Support),
             ["YAL1"] = (AiUse.AceOnly, AiJob.Support),
+            ["BS_UC48Bustard"] = (AiUse.Rare, AiJob.Transport),
             ["JP_KC75"] = (AiUse.Rare, AiJob.Transport),
             ["CargoJet1"] = (AiUse.Common, AiJob.Transport),
             ["Aryx_CargoPlane1"] = (AiUse.Rare, AiJob.Transport),
