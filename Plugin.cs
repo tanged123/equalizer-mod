@@ -8,7 +8,7 @@ using System.Linq;
 
 namespace EqualizerMod
 {
-    [BepInPlugin("com.equalizer.unified", "Equalizer Mod", "2.7.27")]
+    [BepInPlugin("com.equalizer.unified", "Equalizer Mod", "2.7.28")]
     public class EqualizerPlugin : BaseUnityPlugin
     {
         public static EqualizerPlugin Instance;
@@ -58,7 +58,7 @@ namespace EqualizerMod
 
             var harmony = new Harmony("com.equalizer.unified");
             harmony.PatchAll();
-            Logger.LogInfo("Equalizer Mod v2.7.27 loaded!");
+            Logger.LogInfo("Equalizer Mod v2.7.28 loaded!");
         }
 
         /// <summary>Call when every aircraft has its settings, so that the updates above don't run again.</summary>
@@ -70,6 +70,8 @@ namespace EqualizerMod
         public bool IsAircraftAllowed(AircraftDefinition ac, FactionHQ hq)
         {
             if (ac == null || hq == null || hq.faction == null) return false;
+            // Mods that build a hidden variant refuse its launch, so a commander that picks one only wastes its turn.
+            if (ac.jsonKey == null || AiMix.HiddenVariants.Contains(ac.jsonKey)) return false;
             if (!FactionArsenals.Allows(ac, hq)) return false;
             string key = ac.jsonKey.ToLower();
 
