@@ -534,6 +534,7 @@ namespace EqualizerMod
             ["cwsp_SNR125"] = "Primeva",
             ["cwsp_Director"] = "Primeva",
             ["cwsp_Shilka"] = "Primeva",
+            ["Gen_Antlion"] = "Primeva",
         };
 
         /// <summary>What a depot sends out for a vehicle of the game that is in the other side's arsenal.</summary>
