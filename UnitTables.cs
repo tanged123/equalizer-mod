@@ -110,6 +110,7 @@ namespace EqualizerMod
             ["Aryx_CargoPlane1"] = (AiUse.Rare, AiJob.Transport),
             ["JP_AC75"] = (AiUse.Rare, AiJob.Attack),
             ["C31F_Transport"] = (AiUse.AceOnly, AiJob.Transport),
+            ["AC91_Palisade"] = (AiUse.AceOnly, AiJob.None),
             ["HeavyLiftTandem1"] = (AiUse.Rare, AiJob.Transport),
             ["JP_B75"] = (AiUse.Rare, AiJob.Bomber),
             ["jp_bg280_bomber"] = (AiUse.Rare, AiJob.Bomber),
