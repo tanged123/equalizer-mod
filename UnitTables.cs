@@ -287,6 +287,7 @@ namespace EqualizerMod
             ["cwnp_CG52"] = "Boscali",
             ["cwnp_DDG993"] = "Boscali",
             ["cwnp_CG47"] = "Boscali",
+            ["baanish_missile_boat"] = "Primeva",
         };
 
         /// <summary>The side whose arsenal a unit is in, for missions that keep each side to its own. The rest are for both.</summary>
@@ -448,6 +449,8 @@ namespace EqualizerMod
             ["cwnp_CG47"] = "Boscali",
             ["UT_DynamoS"] = "Primeva",
             ["UT_Fathom"] = "Boscali",
+            ["baanish_arsenal_188"] = "Boscali",
+            ["baanish_missile_boat"] = "Primeva",
             ["AFV8_APC"] = "Boscali",
             ["AFV8_IFV"] = "Boscali",
             ["AFV8_SAM"] = "Boscali",
@@ -535,6 +538,8 @@ namespace EqualizerMod
             ["cwsp_Director"] = "Primeva",
             ["cwsp_Shilka"] = "Primeva",
             ["Gen_Antlion"] = "Primeva",
+            ["baanish_hlt_coastal"] = "Boscali",
+            ["baanish_msv_drone"] = "Primeva",
         };
 
         /// <summary>What a depot sends out for a vehicle of the game that is in the other side's arsenal.</summary>
@@ -608,6 +613,8 @@ namespace EqualizerMod
         {
             "Aryx_SupplyShip1",
             "Aryx_USV1",
+            "baanish_arsenal_188",
+            "baanish_missile_boat",
         };
 
         /// <summary>Ships built to find submarines.</summary>
