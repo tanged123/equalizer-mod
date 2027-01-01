@@ -12,6 +12,10 @@ namespace EqualizerMod
         {
             ["COIN"] = (AiUse.Common, AiJob.Prop),
             ["trainer"] = (AiUse.Common, AiJob.Light),
+            ["CI-39"] = (AiUse.Common, AiJob.Light),
+            ["CI-41"] = (AiUse.Common, AiJob.Attack),
+            ["CI-42"] = (AiUse.Common, AiJob.Light),
+            ["CI-43"] = (AiUse.Rare, AiJob.Light),
             ["VTOLTrainer1"] = (AiUse.Common, AiJob.Light),
             ["Aryx_PropAttacker1"] = (AiUse.Common, AiJob.Prop | AiJob.Light),
             ["UCAV1"] = (AiUse.Common, AiJob.Drone),
@@ -38,6 +42,7 @@ namespace EqualizerMod
             ["A10E_Thunderbolt"] = (AiUse.Common, AiJob.Attack),
             ["Su25_Frogfoot"] = (AiUse.Common, AiJob.Attack),
             ["BS_FS9BLawin"] = (AiUse.Rare, AiJob.Attack),
+            ["baanish_varun"] = (AiUse.Common, AiJob.Light | AiJob.Attack),
             ["SuperBuccaneerS1A_Local"] = (AiUse.Common, AiJob.Light | AiJob.Attack),
             ["JF17_Thunder"] = (AiUse.Common, AiJob.Light | AiJob.Fighter),
             ["MiG21K"] = (AiUse.Common, AiJob.Light | AiJob.Fighter),
@@ -57,6 +62,7 @@ namespace EqualizerMod
             ["1509_palafighter1"] = (AiUse.Common, AiJob.Fighter),
             ["RafaleM_AC8"] = (AiUse.Common, AiJob.Fighter),
             ["Su33_FlankerD"] = (AiUse.Common, AiJob.Fighter),
+            ["solar_su30"] = (AiUse.Common, AiJob.Fighter | AiJob.Attack),
             ["Su35S"] = (AiUse.Common, AiJob.Fighter),
             ["MiG31B"] = (AiUse.Common, AiJob.Fighter),
             ["PALA_KR44_Revenant"] = (AiUse.Common, AiJob.Fighter),
@@ -77,6 +83,7 @@ namespace EqualizerMod
             ["Aryx_F22E_StrikeRaptor"] = (AiUse.Rare, AiJob.Fighter),
             ["AC7_YF23_BlackWidowII"] = (AiUse.Rare, AiJob.Fighter),
             ["F35A_Vector2080"] = (AiUse.Rare, AiJob.Fighter),
+            ["J16_StrikeFlanker"] = (AiUse.Common, AiJob.Fighter | AiJob.Attack),
             ["J20_NativeMinimum"] = (AiUse.Rare, AiJob.Fighter),
             ["Eroge_J36_Yulong"] = (AiUse.Rare, AiJob.Fighter),
             ["Aryx_Interceptor1"] = (AiUse.Rare, AiJob.Fighter),
@@ -213,6 +220,8 @@ namespace EqualizerMod
             ["cwsp_Adats"] = new[] { "AFV8_SAM" },
             ["cwsp_Shilka"] = new[] { "SPAAG1", "SPAAG2" },
             ["baanish_hlt_flak155"] = new[] { "SPAAG2" },
+            ["baanish_hlt_coastal"] = new[] { "HLT-MART" },
+            ["baanish_msv_drone"] = new[] { "Truck2-MLRS" },
         };
 
         /// <summary>The side a vehicle belongs to, where the one it replaces is used by both.</summary>
@@ -237,6 +246,8 @@ namespace EqualizerMod
             "afv8_glcm75",
             "jp_lcv25_radar",
             "baanish_hlt_flak155",
+            "baanish_hlt_coastal",
+            "baanish_msv_drone",
         };
 
         /// <summary>Older vehicles, for the start of a match.</summary>
@@ -250,6 +261,7 @@ namespace EqualizerMod
         internal static readonly HashSet<string> ShipHunters = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
             "TankPack_BrahMos",
+            "baanish_hlt_coastal",
         };
 
         /// <summary>Ships of one side only.</summary>
@@ -319,6 +331,7 @@ namespace EqualizerMod
             ["A10E_Thunderbolt"] = "Boscali",
             ["Su25_Frogfoot"] = "Primeva",
             ["BS_FS9BLawin"] = "Primeva",
+            ["baanish_varun"] = "Primeva",
             ["SuperBuccaneerS1A_Local"] = "Boscali",
             ["JF17_Thunder"] = "Primeva",
             ["MiG21K"] = "Primeva",
@@ -338,6 +351,7 @@ namespace EqualizerMod
             ["1509_palafighter1"] = "Primeva",
             ["RafaleM_AC8"] = "Boscali",
             ["Su33_FlankerD"] = "Primeva",
+            ["solar_su30"] = "Primeva",
             ["Su35S"] = "Primeva",
             ["MiG31B"] = "Primeva",
             ["PALA_KR44_Revenant"] = "Primeva",
@@ -358,6 +372,7 @@ namespace EqualizerMod
             ["Aryx_F22E_StrikeRaptor"] = "Boscali",
             ["AC7_YF23_BlackWidowII"] = "Boscali",
             ["F35A_Vector2080"] = "Boscali",
+            ["J16_StrikeFlanker"] = "Primeva",
             ["J20_NativeMinimum"] = "Primeva",
             ["Eroge_J36_Yulong"] = "Primeva",
             ["Aryx_Interceptor1"] = "Boscali",
@@ -599,6 +614,7 @@ namespace EqualizerMod
             "Missouri_BB",
             "YamatoAegis_BB",
             "cwnp_Orlan1144",
+            "baanish_arsenal_188",
         };
 
         /// <summary>Superweapons that a dock can launch.</summary>
@@ -621,8 +637,6 @@ namespace EqualizerMod
         {
             "Aryx_SupplyShip1",
             "Aryx_USV1",
-            "baanish_arsenal_188",
-            "baanish_missile_boat",
         };
 
         /// <summary>Ships built to find submarines.</summary>
