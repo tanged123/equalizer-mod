@@ -38,6 +38,7 @@ namespace EqualizerMod
             ["A10E_Thunderbolt"] = (AiUse.Common, AiJob.Attack),
             ["Su25_Frogfoot"] = (AiUse.Common, AiJob.Attack),
             ["BS_FS9BLawin"] = (AiUse.Rare, AiJob.Attack),
+            ["baanish_varun"] = (AiUse.Common, AiJob.Light | AiJob.Attack),
             ["SuperBuccaneerS1A_Local"] = (AiUse.Common, AiJob.Light | AiJob.Attack),
             ["JF17_Thunder"] = (AiUse.Common, AiJob.Light | AiJob.Fighter),
             ["MiG21K"] = (AiUse.Common, AiJob.Light | AiJob.Fighter),
@@ -213,6 +214,8 @@ namespace EqualizerMod
             ["cwsp_Adats"] = new[] { "AFV8_SAM" },
             ["cwsp_Shilka"] = new[] { "SPAAG1", "SPAAG2" },
             ["baanish_hlt_flak155"] = new[] { "SPAAG2" },
+            ["baanish_hlt_coastal"] = new[] { "HLT-MART" },
+            ["baanish_msv_drone"] = new[] { "Truck2-MLRS" },
         };
 
         /// <summary>The side a vehicle belongs to, where the one it replaces is used by both.</summary>
@@ -237,6 +240,8 @@ namespace EqualizerMod
             "afv8_glcm75",
             "jp_lcv25_radar",
             "baanish_hlt_flak155",
+            "baanish_hlt_coastal",
+            "baanish_msv_drone",
         };
 
         /// <summary>Older vehicles, for the start of a match.</summary>
@@ -250,6 +255,7 @@ namespace EqualizerMod
         internal static readonly HashSet<string> ShipHunters = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
             "TankPack_BrahMos",
+            "baanish_hlt_coastal",
         };
 
         /// <summary>Ships of one side only.</summary>
@@ -319,6 +325,7 @@ namespace EqualizerMod
             ["A10E_Thunderbolt"] = "Boscali",
             ["Su25_Frogfoot"] = "Primeva",
             ["BS_FS9BLawin"] = "Primeva",
+            ["baanish_varun"] = "Primeva",
             ["SuperBuccaneerS1A_Local"] = "Boscali",
             ["JF17_Thunder"] = "Primeva",
             ["MiG21K"] = "Primeva",
@@ -599,6 +606,7 @@ namespace EqualizerMod
             "Missouri_BB",
             "YamatoAegis_BB",
             "cwnp_Orlan1144",
+            "baanish_arsenal_188",
         };
 
         /// <summary>Superweapons that a dock can launch.</summary>
@@ -621,8 +629,6 @@ namespace EqualizerMod
         {
             "Aryx_SupplyShip1",
             "Aryx_USV1",
-            "baanish_arsenal_188",
-            "baanish_missile_boat",
         };
 
         /// <summary>Ships built to find submarines.</summary>
