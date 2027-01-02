@@ -23,6 +23,7 @@ namespace EqualizerMod
             ["Aryx_LightFighter1"] = (AiUse.Common, AiJob.Light | AiJob.Fighter),
             ["qs46"] = (AiUse.AceOnly, AiJob.None),
             ["ms17poacher"] = (AiUse.Common, AiJob.Light | AiJob.Drone),
+            ["MQ53Mantis"] = (AiUse.Common, AiJob.Prop | AiJob.Drone),
             ["OH58D_Kiowa"] = (AiUse.Common, AiJob.AttackHelo),
             ["AH16N_LittleOwl"] = (AiUse.Common, AiJob.AttackHelo | AiJob.UtilityHelo),
             ["UtilityHelo1"] = (AiUse.Common, AiJob.UtilityHelo),
