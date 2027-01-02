@@ -282,6 +282,7 @@ namespace EqualizerMod
         /// <summary>Ships of one side only.</summary>
         internal static readonly Dictionary<string, string> ShipSide = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
+            ["MY_VectorCVL"] = "Primeva",
             ["P_SuperCarrier1"] = "Primeva",
             ["P_Cruiser1"] = "Primeva",
             ["P_Ekranoplan1"] = "Primeva",
@@ -438,6 +439,7 @@ namespace EqualizerMod
             ["AssaultCarrier1"] = "Boscali",
             ["Frigate1"] = "Boscali",
             ["SmallCarrier1"] = "Boscali",
+            ["MY_VectorCVL"] = "Primeva",
             ["Destroyer1"] = "Primeva",
             ["Aryx_LightCATOBAR1"] = "Boscali",
             ["Aryx_Supercarrier1"] = "Boscali",
